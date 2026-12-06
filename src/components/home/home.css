@@ -1,0 +1,434 @@
+/*
+ * CatchZone homepage (Master Blueprint V2, "Precision Engineering").
+ * Scoped to .cz-home so the rest of the site is unchanged until the owner
+ * approves this direction. Dark is the default; light is a separate
+ * porcelain studio, not an inversion.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Tokens                                                              */
+/* ------------------------------------------------------------------ */
+
+.cz-home {
+  --c-ground: #090d0c;
+  --c-raised: #0f1513;
+  --c-surface: #141c19;
+  --c-line: #26332f;
+  --c-line-soft: rgb(243 247 245 / 0.08);
+  --c-ink: #f3f7f5;
+  --c-ink-2: #a7b4af;
+  --c-ink-3: #7f8d88;
+  --c-signal: #3cf0c0;
+  --c-signal-ink: #3cf0c0;
+  --c-on-signal: #03120d;
+  --c-grad: linear-gradient(100deg, #14fbc3 0%, #24fafb 52%, #4abafc 100%);
+  --c-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.65);
+
+  --font-sans: var(--font-archivo), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --pad: clamp(20px, 5.2vw, 80px);
+  --section-y: clamp(72px, 10vw, 144px);
+
+  font-family: var(--font-sans);
+  background: var(--c-ground);
+  color: var(--c-ink);
+}
+
+[data-theme="light"] .cz-home {
+  --c-ground: #f1f5f3;
+  --c-raised: #ffffff;
+  --c-surface: #e8eeeb;
+  --c-line: #d3ddd9;
+  --c-line-soft: rgb(18 33 26 / 0.08);
+  --c-ink: #12211a;
+  --c-ink-2: #4a5a54;
+  --c-ink-3: #5f6e68;
+  --c-signal: #0b7a63;
+  --c-signal-ink: #0b7a63;
+  --c-on-signal: #ffffff;
+  --c-shadow: 0 30px 70px -36px rgb(18 33 26 / 0.35);
+}
+
+/* The global nav and footer pick up the same neutrals on this page only. */
+:root:has(.cz-home) {
+  --void-rgb: 9 13 12;
+  --surface-rgb: 15 21 19;
+  --surface-raised-rgb: 20 28 25;
+  --ink-rgb: 243 247 245;
+  --ink-muted-rgb: 167 180 175;
+  --ink-faint-rgb: 127 141 136;
+  --accent-cyan-rgb: 60 240 192;
+}
+
+:root[data-theme="light"]:has(.cz-home) {
+  --void-rgb: 241 245 243;
+  --surface-rgb: 255 255 255;
+  --surface-raised-rgb: 255 255 255;
+  --ink-rgb: 18 33 26;
+  --ink-muted-rgb: 74 90 84;
+  --ink-faint-rgb: 95 110 104;
+  --accent-cyan-rgb: 11 122 99;
+}
+
+.cz-home h1,
+.cz-home h2,
+.cz-home h3 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+}
+
+.cz-shell {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons and links                                                    */
+/* ------------------------------------------------------------------ */
+
+.cz-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  transition:
+    transform 180ms var(--ease-out),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    box-shadow 240ms ease;
+}
+
+.cz-btn:active {
+  transform: scale(0.97);
+}
+
+.cz-btn:focus-visible,
+.cz-link:focus-visible,
+.cz-home a:focus-visible,
+.cz-home button:focus-visible {
+  outline: 2px solid var(--c-signal);
+  outline-offset: 3px;
+}
+
+.cz-btn--primary {
+  background: var(--c-grad);
+  color: var(--c-on-signal);
+  box-shadow: 0 10px 30px -12px rgb(20 251 195 / 0.55);
+}
+
+.cz-btn--primary:hover {
+  box-shadow: 0 14px 40px -12px rgb(36 250 251 / 0.7);
+  transform: translateY(-1px);
+}
+
+[data-theme="light"] .cz-btn--primary {
+  background: var(--c-ink);
+  color: #ffffff;
+  box-shadow: 0 12px 30px -16px rgb(18 33 26 / 0.6);
+}
+
+.cz-btn--ghost {
+  border: 1px solid var(--c-line);
+  color: var(--c-ink);
+  background: rgb(var(--void-rgb) / 0.35);
+  backdrop-filter: blur(10px);
+}
+
+.cz-btn--ghost:hover {
+  border-color: var(--c-ink-2);
+}
+
+.cz-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--c-ink);
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 260ms var(--ease-out);
+  padding-bottom: 2px;
+}
+
+.cz-link:hover {
+  background-size: 100% 1px;
+}
+
+.cz-link svg {
+  transition: transform 200ms var(--ease-out);
+}
+
+.cz-link:hover svg {
+  transform: translateX(3px);
+}
+
+/* ------------------------------------------------------------------ */
+/* 01 Hero                                                              */
+/* ------------------------------------------------------------------ */
+
+.cz-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.cz-hero__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  margin-bottom: -100vh;
+  margin-bottom: -100svh;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--c-ground);
+}
+
+.cz-hero__poster {
+  position: absolute;
+  inset: 0;
+  background-color: var(--c-ground);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 70% 50%;
+}
+
+.cz-hero__canvas {
+  position: absolute !important;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+
+.cz-hero__stage[data-state="live"] .cz-hero__canvas {
+  opacity: 1;
+}
+
+/* Legibility: the copy side of the stage falls off into the ground colour. */
+.cz-hero__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(var(--void-rgb) / 0.82) 0%, rgb(var(--void-rgb) / 0.5) 28%, rgb(var(--void-rgb) / 0) 50%),
+    linear-gradient(0deg, rgb(var(--void-rgb) / 0.9) 0%, rgb(var(--void-rgb) / 0) 22%);
+}
+
+.cz-hero__copy {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 96px;
+  padding-bottom: 96px;
+}
+
+.cz-hero__text {
+  max-width: min(560px, 42vw);
+}
+
+.cz-hero__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--c-ink-2);
+}
+
+.cz-hero__eyebrow::before {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--c-grad);
+}
+
+.cz-hero__title {
+  margin-top: 28px;
+  font-size: clamp(3rem, 1.2rem + 5vw, 6.5rem);
+  line-height: 0.94;
+  font-weight: 660;
+  font-variation-settings: "wdth" 112;
+  letter-spacing: -0.045em;
+  color: var(--c-ink);
+  text-wrap: balance;
+}
+
+.cz-hero__lede {
+  margin-top: 28px;
+  max-width: 30ch;
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.3125rem);
+  line-height: 1.55;
+  color: var(--c-ink-2);
+}
+
+.cz-hero__actions {
+  margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cz-hero__bypass {
+  position: absolute;
+  left: var(--pad);
+  bottom: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  font-size: 14px;
+  color: var(--c-ink-3);
+}
+
+.cz-hero__bypass a {
+  color: var(--c-ink-2);
+  padding: 6px 0;
+  transition: color 180ms ease;
+}
+
+.cz-hero__bypass a:hover {
+  color: var(--c-ink);
+}
+
+.cz-hero__note {
+  position: absolute;
+  top: calc(100svh - 52px);
+  right: calc(var(--pad) + 72px);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--c-ink-3);
+}
+
+.cz-hero__chapter {
+  position: relative;
+  min-height: 120vh;
+  min-height: 120svh;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 9svh;
+}
+
+.cz-hero__chapter-text {
+  max-width: 620px;
+  padding: 28px 0 0;
+}
+
+.cz-hero__chapter-title {
+  font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem);
+  line-height: 1.05;
+  font-weight: 640;
+  font-variation-settings: "wdth" 108;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.cz-hero__chapter-text p {
+  margin-top: 18px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--c-ink-2);
+  max-width: 56ch;
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 5/4) {
+  .cz-hero__shade {
+    background:
+      linear-gradient(180deg, rgb(var(--void-rgb) / 0.86) 0%, rgb(var(--void-rgb) / 0.55) 36%, rgb(var(--void-rgb) / 0) 52%),
+      linear-gradient(0deg, rgb(var(--void-rgb) / 0.9) 0%, rgb(var(--void-rgb) / 0) 26%);
+  }
+
+  .cz-hero__copy {
+    justify-content: flex-start;
+    padding-top: 112px;
+  }
+
+  .cz-hero__text {
+    max-width: 640px;
+  }
+
+  .cz-hero__title {
+    margin-top: 20px;
+  }
+
+  .cz-hero__lede {
+    margin-top: 18px;
+  }
+
+  .cz-hero__actions {
+    margin-top: 28px;
+  }
+
+  .cz-hero__chapter {
+    min-height: 90svh;
+  }
+}
+
+@media (max-width: 599px) {
+  .cz-hero__eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .cz-hero__title {
+    font-size: clamp(2.6rem, 1.6rem + 5vw, 3.25rem);
+  }
+
+  .cz-hero__lede {
+    font-size: 16px;
+  }
+
+  .cz-hero__actions .cz-btn {
+    flex: 1 1 auto;
+    min-height: 48px;
+    padding: 0 18px;
+  }
+
+  .cz-hero__bypass {
+    bottom: 44px;
+    gap: 2px 18px;
+    font-size: 13px;
+  }
+
+  .cz-hero__bypass a:last-child {
+    display: none;
+  }
+
+  .cz-hero__note {
+    top: calc(100svh - 40px);
+    right: auto;
+    left: var(--pad);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cz-hero__stage {
+    position: absolute;
+    inset: 0 0 auto 0;
+    margin: 0;
+  }
+
+  .cz-hero__chapter {
+    min-height: 0;
+    padding-top: 72px;
+    padding-bottom: 24px;
+  }
+}
