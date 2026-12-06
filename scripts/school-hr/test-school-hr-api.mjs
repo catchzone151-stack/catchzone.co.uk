@@ -167,10 +167,10 @@ await test("rate limit: more than 5 requests from one address in 10 minutes → 
 
 console.log("\nContent and navigation rules");
 
-await test("proposed prices are exactly £1,800 and £3,600 per school / year", () => {
+await test("proposed prices are exactly £1,950 and £3,600 per school / year", () => {
   const [e, s] = data.PACKAGES;
   assert.equal(e.id, "essentials");
-  assert.equal(e.price, "£1,800");
+  assert.equal(e.price, "£1,950");
   assert.equal(s.id, "standard");
   assert.equal(s.price, "£3,600");
   for (const p of data.PACKAGES) assert.equal(p.period, "per school / year");

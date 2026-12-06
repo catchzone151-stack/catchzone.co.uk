@@ -5,7 +5,7 @@
  *
  * Content rules: describe real CatchZone capability areas only. No invented
  * employment histories, degrees, hometowns, employers, social profiles,
- * headcounts or Person structured data. Daniel Reed, Maya Khan and Oliver
+ * headcounts or Person structured data. Daniel Reed, Natasha and Oliver
  * Bennett are CatchZone's digital specialist identities (disclosed on the
  * page); the artwork is stylised, not photographic.
  */
@@ -80,9 +80,10 @@ export const TEAM: TeamProfile[] = [
     founder: true,
   },
   {
+    // Slug kept from the earlier "Maya Khan" profile so artwork paths and old deep links still resolve.
     slug: "maya-khan",
-    name: "Maya Khan",
-    role: "Product Designer",
+    name: "Natasha",
+    role: "Product & UX Designer",
     intro:
       "Represents CatchZone’s product design discipline — user experience, visual design and interfaces that stay consistent and intuitive.",
     expertise: ["UX design", "Interface design", "Prototyping", "Design systems"],
@@ -123,4 +124,4 @@ export const SCULPTURE_SIZE = { w: 720, h: 720 };
 export const PORTRAIT_SIZE = { w: 690, h: 864 };
 
 export const TEAM_DISCLOSURE =
-  "Portraits are stylised chrome artwork, not photographs. Daniel Reed, Maya Khan and Oliver Bennett are CatchZone’s digital specialist identities for engineering, design and quality.";
+  "Portraits are stylised chrome artwork, not photographs. Daniel Reed, Natasha and Oliver Bennett are CatchZone’s digital specialist identities for engineering, design and quality.";

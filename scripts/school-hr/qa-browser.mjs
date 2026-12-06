@@ -292,7 +292,7 @@ for (const theme of ["dark", "light"]) {
     const pkgs = page.locator("#packages");
     await pkgs.scrollIntoViewIfNeeded();
     const pkgText = await pkgs.textContent();
-    check(pkgText.includes("£1,800") && pkgText.includes("£3,600") && pkgText.includes("per school / year"), `${theme}: prices £1,800 and £3,600 per school / year`);
+    check(pkgText.includes("£1,950") && pkgText.includes("£3,600") && pkgText.includes("per school / year"), `${theme}: prices £1,950 and £3,600 per school / year`);
     check(pkgText.includes("final pricing") && !/proposed|pilot and development/i.test(pkgText), `${theme}: one clear pricing qualification, no development-stage labels`);
     check(
       (await pkgs.locator("details").evaluateAll((ds) => ds.every((d) => !d.open))) === true,

@@ -106,7 +106,7 @@ export function SchoolHrHero() {
               School HR software
             </span>
             <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-ink-muted">
-              Packages from £1,800 per school / year
+              Packages from £1,950 per school / year
             </span>
           </div>
           <div className="mt-9 flex flex-wrap gap-3">

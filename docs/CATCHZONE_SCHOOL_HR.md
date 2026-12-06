@@ -36,7 +36,7 @@ content in `src/data/schoolHr.ts`.
 3. Role perspectives (`RolePerspectives.tsx`) — WAI-ARIA tabs for Staff, Line
    Manager, Headteacher, Finance / Administration.
 4. School-specific capabilities (configurable scope, not universal claims).
-5. Packages (`SchoolHrPricing.tsx`) — Essentials £1,800 and Standard £3,600
+5. Packages (`SchoolHrPricing.tsx`) — Essentials £1,950 and Standard £3,600
    per school / year, **proposed** pilot/development prices; licence inclusions;
    separately quoted work; Essentials vs Standard comparison; optional-module
    catalogue (Planned / Requirements discussion only).
@@ -57,7 +57,7 @@ product cards, dropdowns, heroes or pricing.
 
 - Never claim a school uses it, multi-school deployment, or that every module
   is operational; never name the pilot school publicly.
-- Prices: Essentials £1,800 and Standard £3,600 per school / year. One pricing
+- Prices: Essentials £1,950 (raised from £1,800 in December 2026, Master Blueprint V2) and Standard £3,600 per school / year. One pricing
   qualification only (final pricing, feature availability and timescales are
   confirmed in each school's agreed scope before any commitment).
 - Optional modules are "Planned" or "Scoped on request", with one shared note

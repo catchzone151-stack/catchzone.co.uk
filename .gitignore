@@ -31,3 +31,6 @@ next-env.d.ts
 /.taste-skill/
 .playwright-cli/
 /.superdesign/
+
+# redesign evidence (screenshots, captures)
+/artifacts/

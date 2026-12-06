@@ -30,7 +30,7 @@ const TEAM = [
   ["daniel-reed", "Daniel Reed", "Lead Software Engineer"],
   ["chloe", "Chloe", "Operations & Client Coordinator"],
   ["ahsan-hussain", "Ahsan Hussain", "Founder, Product Lead & Full-Stack Developer"],
-  ["maya-khan", "Maya Khan", "Product Designer"],
+  ["maya-khan", "Natasha", "Product & UX Designer"],
   ["oliver-bennett", "Oliver Bennett", "QA & Delivery Lead"],
 ];
 
@@ -121,7 +121,7 @@ for (const theme of ["dark", "light"]) {
     await dialog.getByRole("button", { name: "Previous" }).click();
     await page.waitForTimeout(500);
     const t4 = await title();
-    check([t1, t2, t3, t4].join("|") === "Maya Khan|Oliver Bennett|Daniel Reed|Oliver Bennett", `${tag}: Next/Previous cycle and wrap (${[t1, t2, t3, t4].join(" → ")})`);
+    check([t1, t2, t3, t4].join("|") === "Natasha|Oliver Bennett|Daniel Reed|Oliver Bennett", `${tag}: Next/Previous cycle and wrap (${[t1, t2, t3, t4].join(" → ")})`);
     await page.keyboard.press("ArrowRight");
     await page.waitForTimeout(500);
     check((await title()) === "Daniel Reed", `${tag}: ArrowRight moves to the next profile`);
@@ -183,7 +183,7 @@ for (const theme of ["dark", "light"]) {
   const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
   const page = await c.newPage();
   await page.goto(`${BASE}/about#team`, { waitUntil: "networkidle" });
-  await page.locator("#team").getByRole("button", { name: /^Maya Khan,/ }).click();
+  await page.locator("#team").getByRole("button", { name: /^Natasha,/ }).click();
   await page.getByRole("dialog").waitFor({ timeout: 400 });
   await page.waitForTimeout(450);
   const op = await page.getByRole("dialog").locator('img[src*="portrait"]').first().evaluate((i) => getComputedStyle(i.parentElement).opacity);

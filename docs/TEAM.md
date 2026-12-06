@@ -14,7 +14,7 @@
 | Daniel Reed — Lead Software Engineer | interlocking orbital rings (`…PM-1` / `…PM-6`) | `Daniel_Reed_Dark/Light.png` |
 | Chloe — Operations & Client Coordinator | flowing flame-like ribbons (`…PM-2` / `…PM-7`) | `Chloe_Dark/Light.png` |
 | Ahsan Hussain — Founder, Product Lead & Full-Stack Developer | central twisting helix (`…PM-3` / `…PM-8`) | `Ahsan_Hussain_Dark/Light.png` |
-| Maya Khan — Product Designer | folded, draped forms (`…PM-4` / `…PM-9`) | `Maya_Khan_Dark/Light.png` |
+| Natasha — Product & UX Designer (slug `maya-khan`, renamed from Maya Khan in Dec 2026 per Master Blueprint V2) | folded, draped forms (`…PM-4` / `…PM-9`) | `Maya_Khan_Dark/Light.png` |
 | Oliver Bennett — QA & Delivery Lead | interconnected glass cubes (`…PM-5` / `…PM-10`) | `Oliver_Bennett_Dark/Light.png` |
 
 Processing (no regeneration): sculptures 1254² transparent PNG → 720² WebP
@@ -38,7 +38,7 @@ layout morphs and sweeps are skipped; content simply fades.
 ## Content rules
 
 No invented histories, degrees, employers, locations, social profiles,
-headcounts or `Person` structured data. Daniel Reed, Maya Khan and Oliver
+headcounts or `Person` structured data. Daniel Reed, Natasha and Oliver
 Bennett are disclosed on the page as CatchZone's digital specialist identities;
 artwork is labelled as stylised, not photographic.
 

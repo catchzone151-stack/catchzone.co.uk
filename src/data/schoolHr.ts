@@ -6,7 +6,7 @@
  * Accuracy rules:
  * - Never claim a school uses it, multi-school deployment, or that every
  *   module is operational. Optional modules are "Planned" or "Scoped on request".
- * - Prices: Essentials £1,800 and Standard £3,600 per school / year; final
+ * - Prices: Essentials £1,950 and Standard £3,600 per school / year; final
  *   pricing follows each school's agreed scope and terms (stated once).
  * - No payroll engine, no claimed EPM/IRIS integration, no certifications,
  *   no customer names, no invented metrics.
@@ -17,7 +17,7 @@ export type PackageId = "essentials" | "standard";
 export type Interest = PackageId | "optional" | "general";
 
 export const INTEREST_LABELS: Record<Interest, string> = {
-  essentials: "Essentials — £1,800 per school / year",
+  essentials: "Essentials — £1,950 per school / year",
   standard: "Standard — £3,600 per school / year",
   optional: "Optional modules",
   general: "Not sure yet — a general demonstration",
@@ -38,7 +38,7 @@ export const PACKAGES: Package[] = [
   {
     id: "essentials",
     name: "Essentials",
-    price: "£1,800",
+    price: "£1,950",
     period: "per school / year",
     positioning: "Everyday staff requests, approvals and essential school HR administration.",
     note: "Recommended start",

@@ -15,7 +15,7 @@ import { jsonLd, pageMetadata } from "@/lib/seo";
 
 const title = "School HR Software for Leave, TOIL & Additional Hours | CatchZone";
 const description =
-  "School HR software for additional-hours claims, leave, TOIL and return-to-work forms, with line-manager and headteacher approvals. From £1,800 per school per year.";
+  "School HR software for additional-hours claims, leave, TOIL and return-to-work forms, with line-manager and headteacher approvals. From £1,950 per school per year.";
 
 export const metadata: Metadata = pageMetadata({
   title,
@@ -52,7 +52,7 @@ const softwareJsonLd = {
     "Finance-ready records and agreed exports",
   ],
   offers: [
-    { "@type": "Offer", name: "Essentials", price: "1800", priceCurrency: "GBP", description: "Annual licence per school" },
+    { "@type": "Offer", name: "Essentials", price: "1950", priceCurrency: "GBP", description: "Annual licence per school" },
     { "@type": "Offer", name: "Standard", price: "3600", priceCurrency: "GBP", description: "Annual licence per school" },
   ],
   publisher: { "@type": "Organization", name: "CatchZone Ltd", url: "https://catchzone.co.uk" },

@@ -34,7 +34,7 @@ const EXPECTED = [
   ["daniel-reed", "Daniel Reed", "Lead Software Engineer", "orbital rings"],
   ["chloe", "Chloe", "Operations & Client Coordinator", "flame-like ribbons"],
   ["ahsan-hussain", "Ahsan Hussain", "Founder, Product Lead & Full-Stack Developer", "twisting helix"],
-  ["maya-khan", "Maya Khan", "Product Designer", "draped forms"],
+  ["maya-khan", "Natasha", "Product & UX Designer", "draped forms"],
   ["oliver-bennett", "Oliver Bennett", "QA & Delivery Lead", "glass cubes"],
 ];
 
