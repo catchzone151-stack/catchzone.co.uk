@@ -25,3 +25,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# design toolkit (docs/DESIGN_TOOLKIT.md)
+/.claude/skills/design-taste-frontend/
+/.taste-skill/
+.playwright-cli/
+/.superdesign/

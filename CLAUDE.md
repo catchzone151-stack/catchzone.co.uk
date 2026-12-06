@@ -25,6 +25,8 @@ For logos, the light/dark theme system or the pull-string switch, read `docs/THE
 
 For pricing (`/pricing`, `src/data/pricing.ts`), Chloe (the guided website assistant) and Cal.com booking, read `docs/BOOKING_AND_CHLOE.md`. Prices always read "From"; Chloe is deterministic (no AI API); booking buttons stay hidden until real Cal.com event links are configured.
 
+For design, motion, 3D/WebGL, asset sourcing and browser QA tooling (project skills in `.claude/skills/`, the Motion docs MCP, Poly Haven assets, Playwright), read `docs/DESIGN_TOOLKIT.md`. Skills are advisory: where one conflicts with these CatchZone docs, the CatchZone docs win. If `.claude/skills/design-taste-frontend/` is missing, run `bash scripts/design-toolkit/install-taste-skill.sh`.
+
 ## Working rules
 - Inspect the existing repository and assets before changing architecture.
 - Preserve real CatchZone content/assets where useful; do not invent testimonials, client logos, awards, metrics, users, revenue, downloads or other unverifiable claims.

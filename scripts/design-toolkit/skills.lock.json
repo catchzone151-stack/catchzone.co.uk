@@ -1,0 +1,70 @@
+{
+  "about": "Third-party agent skills in .claude/skills, each reviewed at the pinned commit below (docs/DESIGN_TOOLKIT.md). Vendored skills are committed; 'installer' skills are fetched by the named script at the pinned commit.",
+  "sources": [
+    {
+      "id": "taste-skill",
+      "repo": "https://github.com/Leonxlnx/taste-skill",
+      "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "licence": "MIT",
+      "mode": "installer",
+      "installer": "scripts/design-toolkit/install-taste-skill.sh",
+      "skills": ["design-taste-frontend"]
+    },
+    {
+      "id": "ui-ux-pro-max",
+      "repo": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "commit": "10c940056cce709c05df020b40e7113d62b3a30e",
+      "licence": "MIT",
+      "mode": "vendored",
+      "path": ".claude/skills/ui-ux-pro-max",
+      "skills": ["ui-ux-pro-max"],
+      "changes": "scripts/tests removed"
+    },
+    {
+      "id": "emil-kowalski-skills",
+      "repo": "https://github.com/emilkowalski/skills",
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "licence": "MIT",
+      "mode": "vendored",
+      "path": "skills/<name>",
+      "skills": ["emil-design-eng", "animate", "choreograph", "review-animations", "animation-performance", "fix-layout-shift", "apple-design", "prototype"]
+    },
+    {
+      "id": "gsap-skills",
+      "repo": "https://github.com/greensock/gsap-skills",
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "licence": "MIT",
+      "mode": "vendored",
+      "path": "skills/<name>",
+      "skills": ["gsap-core", "gsap-timeline", "gsap-scrolltrigger", "gsap-react", "gsap-plugins", "gsap-performance"]
+    },
+    {
+      "id": "threejs-skills",
+      "repo": "https://github.com/CloudAI-X/threejs-skills",
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "licence": "MIT",
+      "mode": "vendored",
+      "path": "skills/<name>",
+      "skills": ["threejs-fundamentals", "threejs-react-three-fiber", "threejs-materials", "threejs-lighting", "threejs-textures", "threejs-loaders", "threejs-shaders", "threejs-postprocessing", "threejs-performance", "threejs-asset-pipeline"]
+    },
+    {
+      "id": "threejs-awesome-graphics",
+      "repo": "https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills",
+      "commit": "9384ecd3073733427b21748eb07d10b288142392",
+      "licence": "MIT",
+      "mode": "vendored",
+      "path": "skills/<name>",
+      "skills": ["threejs-lighting-and-gi", "threejs-exposure-color-grading", "threejs-camera-direction", "threejs-temporal-stability", "threejs-reference-reading"],
+      "changes": "agents/openai.yaml (Codex metadata) removed"
+    },
+    {
+      "id": "playwright-cli",
+      "repo": "https://github.com/microsoft/playwright (bundled in playwright-core 1.63.0: lib/tools/skills/playwright-cli)",
+      "version": "playwright-core 1.63.0",
+      "licence": "Apache-2.0",
+      "mode": "vendored",
+      "skills": ["playwright-cli"],
+      "changes": "allowed-tools narrowed from Bash(npx:*) Bash(npm:*) to Playwright CLI commands only; CatchZone usage note added"
+    }
+  ]
+}
