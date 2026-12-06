@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { usePerformanceTier } from "@/lib/performance/usePerformanceTier";
-import { resolveUiFont } from "./uiTextures";
+import { resolveUiFont } from "./uiFont";
 
 const HeroCanvas = dynamic(() => import("./HeroCanvas"), { ssr: false });
 

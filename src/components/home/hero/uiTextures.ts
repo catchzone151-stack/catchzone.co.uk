@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { UiPalette } from "./palette";
+import { uiFontFamily } from "./uiFont";
 
 /**
  * The hero's screens are drawn as real 2D UI on canvases (using the page's
@@ -8,17 +9,8 @@ import type { UiPalette } from "./palette";
  * It is labelled "Illustrative interface" in the DOM and names no client.
  */
 
-let fontFamily = "system-ui, sans-serif";
-
-export function resolveUiFont() {
-  if (typeof document === "undefined") return;
-  const el = document.querySelector(".cz-home") ?? document.documentElement;
-  const value = getComputedStyle(el).getPropertyValue("--font-sans").trim();
-  if (value) fontFamily = `${value}, system-ui, sans-serif`;
-}
-
 function font(weight: number, size: number) {
-  return `${weight} ${size}px ${fontFamily}`;
+  return `${weight} ${size}px ${uiFontFamily()}`;
 }
 
 function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

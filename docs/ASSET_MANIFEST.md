@@ -279,6 +279,25 @@ what a real modelling pass would add on top of what code can already do.
 
 ---
 
+## ASSET-017 — Homepage V2 hero: portal scene and posters (claude/catchzone-premium-v2)
+
+- **Files:** `public/home/hero/poster-{dark,light}-{wide,mid,tall}.webp` (six stills, 15–37 KB each);
+  scene code in `src/components/home/hero/`.
+- **Source / licence:** original CatchZone work. The portal, wall, phone, cards, browser panel and data
+  modules are procedural three.js geometry; every screen is drawn at runtime on a canvas in the page's own
+  font (Archivo, SIL OFL via Google Fonts). No third-party models, textures, HDRIs or photographs. Lighting is a
+  drei Lightformer studio environment plus one spotlight, all in code.
+- **Posters:** rendered from the live scene at its first-paint pose with
+  `scratchpad qa/posters.cjs`-style Playwright capture (`window.__CZ_HERO_STILL__ = "start"`, copy hidden):
+  wide 2400×1000 @1.4x, mid 1240×1000 @1.4x, tall 714×847 @2x, WebP q76. Re-render whenever the scene,
+  palette or camera changes (the CSS anchors them at the scene's lens-shift point: 71% / 60% / 50%).
+- **Content:** a fictional, unbranded operations app (bookings, approvals, reminders) labelled
+  "Illustrative interface" on the page. It names no client, product or real customer.
+- **Status:** `PLACEHOLDER` quality ceiling. Procedural geometry is convincing at hero scale but is not a
+  modelled, textured device. A production pass could add: a modelled phone (glTF, Draco/Meshopt) with
+  real bevel topology and a brushed-titanium anisotropic map, a CC0 plaster normal map for the wall
+  (Poly Haven), and baked contact shadows. None of this is needed to ship the direction.
+
 ## Notes
 
 - All CatchZone logos, the IslamQuest banner/screenshots, and the Lumi

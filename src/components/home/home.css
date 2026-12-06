@@ -198,13 +198,45 @@
   background: var(--c-ground);
 }
 
+/*
+ * Posters are stills of the same scene at its first-paint pose, one per
+ * layout family. They are scaled to the stage height and anchored at the
+ * scene's lens-shift point, so they line up with the live canvas exactly.
+ */
 .cz-hero__poster {
   position: absolute;
   inset: 0;
   background-color: var(--c-ground);
   background-repeat: no-repeat;
-  background-size: cover;
-  background-position: 70% 50%;
+  background-size: auto 100%;
+  background-position: 71% 0;
+  background-image: url("/home/hero/poster-dark-wide.webp");
+}
+
+[data-theme="light"] .cz-hero__poster {
+  background-image: url("/home/hero/poster-light-wide.webp");
+}
+
+@media (max-aspect-ratio: 5/4) {
+  .cz-hero__poster {
+    background-position: 60% 0;
+    background-image: url("/home/hero/poster-dark-mid.webp");
+  }
+
+  [data-theme="light"] .cz-hero__poster {
+    background-image: url("/home/hero/poster-light-mid.webp");
+  }
+}
+
+@media (max-aspect-ratio: 17/20) {
+  .cz-hero__poster {
+    background-position: 50% 0;
+    background-image: url("/home/hero/poster-dark-tall.webp");
+  }
+
+  [data-theme="light"] .cz-hero__poster {
+    background-image: url("/home/hero/poster-light-tall.webp");
+  }
 }
 
 .cz-hero__canvas {
