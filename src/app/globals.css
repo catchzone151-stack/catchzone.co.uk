@@ -562,33 +562,113 @@ html .text-accent-iris {
   }
 }
 
-/* ---- Chloe (guided assistant): bottom-right, clear of phone safe areas ---- */
-.chloe-launcher {
+/* ---- CatchZone Connect launcher + panel: bottom-right, clear of phone safe areas ---- */
+.cz-launcher {
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
 }
-.chloe-panel {
-  /* Phones: a compact sheet that rises above the on-screen keyboard
-     (--chloe-kb / --chloe-vh are set from visualViewport while open). */
+/* The core's slow rotation pauses while the page scrolls. */
+.cz-launcher[data-quiet] .cz-core * {
+  animation-play-state: paused !important;
+}
+.cz-panel {
+  /* Phones: a bottom sheet that rises above the on-screen keyboard
+     (--cz-kb / --cz-vh are set from visualViewport while open). */
   left: max(0.5rem, env(safe-area-inset-left));
   right: max(0.5rem, env(safe-area-inset-right));
-  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + var(--chloe-kb, 0px));
-  height: min(560px, calc(var(--chloe-vh, 100vh) - 6rem)); /* fallback: no dvh support */
-  height: min(560px, calc(var(--chloe-vh, 100dvh) - 6rem));
+  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + var(--cz-kb, 0px));
+  height: min(620px, calc(var(--cz-vh, 100vh) - 4.5rem)); /* fallback: no dvh support */
+  height: min(620px, calc(var(--cz-vh, 100dvh) - 4.5rem));
+  transform-origin: 50% 100%;
 }
 @media (min-width: 640px) {
-  .chloe-launcher {
+  .cz-launcher {
     right: 1.5rem;
     bottom: 1.5rem;
   }
-  .chloe-panel {
+  .cz-panel {
     left: auto;
     right: 1.5rem;
     bottom: 1.5rem;
-    width: 350px;
-    height: min(540px, calc(100vh - 7.5rem));
-    height: min(540px, calc(100dvh - 7.5rem));
+    width: 384px;
+    height: min(640px, calc(100vh - 6rem));
+    height: min(640px, calc(100dvh - 6rem));
+    transform-origin: calc(100% - 28px) calc(100% - 28px);
   }
+}
+/* Short landscape screens (phones turned sideways): use the full height. */
+@media (min-width: 640px) and (max-height: 560px) {
+  .cz-panel {
+    top: max(0.5rem, env(safe-area-inset-top));
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    right: max(0.75rem, env(safe-area-inset-right));
+    height: auto;
+  }
+  .cz-panel .cz-panel-head {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
+/* Opening: a short, precise expansion from the core's position. */
+@media (prefers-reduced-motion: no-preference) {
+  .cz-panel {
+    animation: cz-panel-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .cz-panel .cz-panel-head::after {
+    animation: cz-head-line 0.6s 0.08s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes cz-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+    clip-path: circle(18% at calc(100% - 28px) calc(100% - 28px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: circle(150% at calc(100% - 28px) calc(100% - 28px));
+  }
+}
+/* A fine illuminated line under the header — the "pathway" from the core. */
+.cz-panel .cz-panel-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--accent-cyan-rgb) / 0.75), rgb(52 211 153 / 0.35) 45%, transparent 85%);
+  transform-origin: 0 50%;
+}
+@keyframes cz-head-line {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+/* Connect's replies: an instrument-style rule instead of a speech bubble. */
+.cz-reply {
+  position: relative;
+}
+.cz-reply::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.35rem;
+  bottom: 0.2rem;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgb(var(--accent-cyan-rgb) / 0.7), rgb(var(--accent-cyan-rgb) / 0.08));
+}
+.cz-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent-cyan-rgb) / 0.55), transparent);
+}
+.cz-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink-rgb) / 0.18) transparent;
 }
 
 /* ---- CatchZone Connect core (src/components/connect/ConnectCore.tsx) ----
@@ -632,7 +712,8 @@ html .text-accent-iris {
 .cz-core .cz-ack { stroke: rgb(var(--cz-line-rgb)); opacity: 0; transform-origin: 60px 60px; }
 @media (prefers-reduced-motion: no-preference) {
   .cz-core .cz-spin { transform-origin: 60px 60px; animation: cz-spin 46s linear infinite; }
-  .cz-core .cz-spin-fast { transform-origin: 60px 60px; animation: cz-spin 7s linear infinite; }
+  .cz-core[data-state="hover"] .cz-spin-fast,
+  .cz-core[data-state="active"] .cz-spin-fast { transform-origin: 60px 60px; animation: cz-spin 7s linear infinite; }
   .cz-core .cz-spin-rev { transform-origin: 60px 60px; animation: cz-spin 62s linear infinite reverse; }
   .cz-core .cz-pulse { transform-origin: 60px 60px; animation: cz-pulse 5.6s ease-in-out infinite; }
   .cz-core .cz-ack { animation: cz-ack 1s var(--ease-cinematic) forwards; }

@@ -21,7 +21,7 @@ export function BookCallLink({
   event?: BookingEventId;
   className?: string;
   children: React.ReactNode;
-  /** Called after the popup (or fallback page) opens — e.g. to minimise Chloe. */
+  /** Called after the popup (or fallback page) opens — e.g. to minimise CatchZone Connect. */
   onOpen?: () => void;
 }) {
   const [busy, setBusy] = useState(false);

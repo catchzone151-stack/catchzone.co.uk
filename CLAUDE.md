@@ -23,7 +23,9 @@ For the "people behind CatchZone" team experience (About `#team`, homepage previ
 
 For logos, the light/dark theme system or the pull-string switch, read `docs/THEME_AND_BRANDING.md`. Dark mode is the default and must remain visually identical to the live site; never alter the approved logo artwork.
 
-For pricing (`/pricing`, `src/data/pricing.ts`), Chloe (the guided website assistant) and Cal.com booking, read `docs/BOOKING_AND_CHLOE.md`. Prices always read "From"; Chloe is deterministic (no AI API); booking buttons stay hidden until real Cal.com event links are configured.
+For pricing (`/pricing`, `src/data/pricing.ts`), CatchZone Connect (the deterministic digital concierge that replaced the Chloe assistant; Chloe remains a team member) and Cal.com booking, read `docs/BOOKING_AND_CONNECT.md`. Prices always read "From" and come only from `src/data/pricing.ts`; Connect is deterministic (no generative AI API, no browser storage); booking buttons stay hidden until real Cal.com event links are configured.
+
+For the 2027 commercial positioning (service hierarchy, approved prices, School HR licences, Voice, maintenance, owner decisions), read `docs/COMMERCIAL_2027.md`.
 
 ## Working rules
 - Inspect the existing repository and assets before changing architecture.

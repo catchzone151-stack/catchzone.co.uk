@@ -42,8 +42,9 @@ headcounts or `Person` structured data. Daniel Reed, Maya Khan and Oliver
 Bennett are disclosed on the page as CatchZone's digital specialist identities;
 artwork is labelled as stylised, not photographic.
 
-Chloe's guided-assistant avatar (`public/team/chloe-avatar-{dark,light}.webp`, 128 px) is a
-head-and-shoulders crop of her approved portrait files — cropped and resized only, never
-regenerated. See `docs/BOOKING_AND_CHLOE.md`.
+Chloe remains part of the team. The website's guided assistant is now **CatchZone Connect**
+— an original technological core, not a person — so the 128 px assistant avatar crops that
+were cut from Chloe's portrait were removed (her approved portrait files are unchanged).
+See `docs/BOOKING_AND_CONNECT.md`.
 
 Tests: `npm run test:team`; `node scripts/team/qa-browser.mjs`.

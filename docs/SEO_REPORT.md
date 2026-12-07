@@ -181,5 +181,5 @@ and finance-ready records — is already the page's focus.
 `/pricing` added with `pageMetadata()` (title "Pricing — Websites, Apps & Business Platforms |
 CatchZone", 142-character description, canonical), BreadcrumbList + FAQPage JSON-LD for the
 five visible pricing questions (no `Offer`/price schema), sitemap entry, and internal links from
-the header, footer, Services price lines, the homepage ecosystem section and Chloe. Verified with
+the header, footer, Services price lines, the homepage ecosystem section and CatchZone Connect. Verified with
 `scripts/seo/audit.mjs`: 0 problems, no orphan pages.

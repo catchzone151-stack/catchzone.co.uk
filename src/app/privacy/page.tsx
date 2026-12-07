@@ -15,7 +15,7 @@ export default function PrivacyPage() {
           CatchZone – Privacy Policy
         </h1>
         <p className="mt-3 text-sm text-ink-muted">
-          Effective Date: 1 January 2026 · Last updated: 19 November 2026
+          Effective Date: 1 January 2026 · Last updated: 7 December 2026
         </p>
 
         <div className="prose-privacy mt-10 space-y-6 text-sm leading-relaxed text-ink-muted [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-ink">
@@ -105,13 +105,16 @@ export default function PrivacyPage() {
             about relevant opportunities — and delete them on request.
           </p>
           <p>
-            When you leave your details with Chloe, the guided assistant on
-            this website, we collect your name, email address, what you need
-            help with and the service you were asking about, plus the page you
-            were on and any optional phone number, preferred timescale or
-            indicative budget you choose to add. Chloe is a scripted assistant:
-            the questions you type are matched against prepared answers in your
-            browser and are not sent or saved unless you submit your details.
+            When you send an enquiry through CatchZone Connect, the digital
+            concierge on this website, we collect your name, email address,
+            your requirements and the service you were asking about, plus the
+            page you were on, the services Connect recommended and any optional
+            organisation name, phone number, preferred contact method,
+            timescale, budget or school staff number you choose to add. Connect
+            follows prepared rules: the messages you type are interpreted in
+            your browser, are not sent to any AI service, and are not sent or
+            saved unless you review and confirm an enquiry — and even then only
+            the details shown for confirmation are sent, not the conversation.
           </p>
           <p>
             If you book a call, the booking calendar is provided by Cal.com. It

@@ -13,7 +13,7 @@
  *   NEXT_PUBLIC_CAL_SCHOOL_HR_DEMO      CatchZone School HR Demonstration — 20 minutes
  *
  * NEXT_PUBLIC_* values are inlined at build time: rebuild after changing them.
- * Setup and verification steps: docs/BOOKING_AND_CHLOE.md.
+ * Setup and verification steps: docs/BOOKING_AND_CONNECT.md.
  */
 
 export type BookingEventId = "intro" | "consultation" | "voice-demo" | "school-hr-demo";

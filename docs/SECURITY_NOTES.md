@@ -55,8 +55,9 @@ smoke-test, then redeploy. Rollback: revert the one line and redeploy.
 
 ## Forms
 
-All five enquiry routes (Start a Project, Voice, School HR, Careers and, since 19 Nov 2026,
-Chloe at `/api/chloe/enquiry`) share:
+All five enquiry routes (Start a Project, Voice, School HR, Careers and CatchZone Connect at
+`/api/connect/enquiry` — `/api/chloe/enquiry` remains a same-handler alias for pages cached
+before Connect replaced the Chloe assistant) share:
 JSON-only + same-origin guard (`formRequestGuard`), hidden honeypot `cz_hp`,
 strict field whitelisting/length limits, CR/LF stripping for header-bound values,
 HTML escaping in email bodies, a fixed recipient (`info@catchzone.co.uk`),
@@ -69,8 +70,8 @@ Limitation: rate limits are in-memory per instance, so on Replit Autoscale each
 instance counts separately and limits reset on scale-down. Adequate for current
 volume; a shared store (e.g. Upstash Redis) would be needed for a hard global cap.
 
-Mocked tests (no email is sent): `npm test` — Voice 38, School HR 16, Careers 14,
-Team/content 7, Start a Project 11, Chloe 15.
+Mocked tests (no email is sent): `npm test` — Voice 39, School HR 18, Careers 14,
+Team/content 7, Start a Project 14, Pricing 16, CatchZone Connect 51.
 
 Cal.com (19 Nov 2026): the report-only CSP also allows `https://app.cal.com` (script,
 connect, frame) and `https://cal.com` (frame) for the booking popup, which loads only when

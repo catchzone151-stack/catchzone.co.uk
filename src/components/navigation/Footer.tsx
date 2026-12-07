@@ -67,8 +67,8 @@ export function Footer() {
 
       <div className="shell flex flex-col gap-2 border-t border-line py-6 text-xs text-ink-faint sm:flex-row sm:items-center sm:justify-between">
         <p>CatchZone Ltd © {new Date().getFullYear()}</p>
-        {/* Right margin keeps this line clear of Chloe's bottom-right launcher. */}
-        <p className="sm:mr-14">Company registered in England &amp; Wales</p>
+        {/* Right margin keeps this line clear of the CatchZone Connect launcher. */}
+        <p className="sm:mr-20">Company registered in England &amp; Wales</p>
       </div>
     </footer>
   );
