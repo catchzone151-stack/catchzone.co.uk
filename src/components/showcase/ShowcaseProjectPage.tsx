@@ -39,6 +39,10 @@ export function ShowcaseProjectPage({ project }: { project: ShowcaseProject }) {
               <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-muted">
                 {project.tagline}
               </p>
+              <p className="mt-4 max-w-xl text-xs leading-relaxed text-ink-faint">
+                Illustrative showcase — {project.name} is a fictional organisation, and the screens
+                use sample data to show how CatchZone approaches this kind of system.
+              </p>
             </div>
           </div>
         </div>

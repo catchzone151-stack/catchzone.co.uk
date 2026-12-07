@@ -9,6 +9,7 @@ import { MobileNav } from "@/components/navigation/MobileNav";
 import { ThemeToggle } from "@/components/navigation/ThemeToggle";
 import { CompanyLogo } from "@/components/brand/CompanyLogo";
 import { ProductsMenu } from "@/components/navigation/ProductsMenu";
+import { ServicesMenu } from "@/components/navigation/ServicesMenu";
 import { isProductsPath } from "@/data/products";
 import { BookCallLink } from "@/components/booking/BookCallLink";
 
@@ -39,20 +40,30 @@ export function Nav() {
             from 640px; compact wordmark on small phones, where the slogan can't be read. */}
         <Link href="/" className="flex items-center" aria-label="CatchZone home">
           <span className="hidden sm:contents">
-            <CompanyLogo className="h-[58px] w-auto lg:h-[64px]" />
+            <CompanyLogo className="h-[58px] w-auto md:h-[50px] lg:h-[64px]" />
           </span>
           <span className="contents sm:hidden">
             <CompanyLogo variant="compact" className="h-[26px] w-auto" />
           </span>
         </Link>
 
+        {/* Centred from 1024px; between the logo and Start a Project on tablets (no overlap at 768px). */}
         <nav
-          className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-1.5 py-1.5 backdrop-blur-md md:flex"
+          className="pointer-events-auto hidden items-center gap-0.5 rounded-full md:flex lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:gap-1 border border-white/10 bg-white/[0.03] px-1.5 py-1.5 backdrop-blur-md"
           aria-label="Primary"
         >
           {primaryNav.map((link) => {
             if (link.menu === "products") {
               return <ProductsMenu key={link.href} active={isProductsPath(pathname)} pathname={pathname} />;
+            }
+            if (link.menu === "services") {
+              return (
+                <ServicesMenu
+                  key={link.href}
+                  active={pathname === "/services" || pathname.startsWith("/services/")}
+                  pathname={pathname}
+                />
+              );
             }
             const active =
               pathname === link.href || pathname.startsWith(`${link.href}/`);
@@ -60,7 +71,7 @@ export function Nav() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`relative rounded-full px-4 py-2 text-sm font-medium transition-colors duration-300 ${
+                className={`relative rounded-full px-2.5 py-2 text-sm font-medium lg:px-4 transition-colors duration-300 ${
                   link.wideOnly ? "hidden lg:block" : ""
                 } ${
                   active
@@ -91,7 +102,7 @@ export function Nav() {
           </BookCallLink>
           <Link
             href={primaryCta.href}
-            className="cta-breathe hidden rounded-full border border-accent-cyan/30 bg-white/[0.02] px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent-cyan hover:text-accent-cyan md:inline-block"
+            className="cta-breathe hidden whitespace-nowrap rounded-full border border-accent-cyan/30 bg-white/[0.02] px-4 py-2.5 text-sm md:px-3.5 lg:px-5 font-semibold text-ink transition-colors hover:border-accent-cyan hover:text-accent-cyan md:inline-block"
           >
             {primaryCta.label}
           </Link>

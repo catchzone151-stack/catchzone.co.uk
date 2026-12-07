@@ -66,6 +66,8 @@ const nextConfig = (phase) => ({
       // /work/:slug. Keep old links working.
       { source: "/work/concept", destination: "/work", permanent: true },
       { source: "/work/concept/:slug", destination: "/work/:slug", permanent: true },
+      // Team artwork renamed when Maya Khan became Natasha (Product Designer).
+      { source: "/team/maya-khan-:kind(portrait|sculpture)-:theme(dark|light).webp", destination: "/team/natasha-:kind-:theme.webp", permanent: true },
     ];
   },
   poweredByHeader: false,

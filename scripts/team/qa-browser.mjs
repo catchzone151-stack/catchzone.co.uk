@@ -30,7 +30,7 @@ const TEAM = [
   ["daniel-reed", "Daniel Reed", "Lead Software Engineer"],
   ["chloe", "Chloe", "Operations & Client Coordinator"],
   ["ahsan-hussain", "Ahsan Hussain", "Founder, Product Lead & Full-Stack Developer"],
-  ["maya-khan", "Maya Khan", "Product Designer"],
+  ["natasha", "Natasha", "Product Designer"],
   ["oliver-bennett", "Oliver Bennett", "QA & Delivery Lead"],
 ];
 
@@ -95,7 +95,7 @@ for (const theme of ["dark", "light"]) {
         imgs.filter((i) => getComputedStyle(i).display !== "none" && i.src.includes("portrait")).map((i) => [decodeURIComponent(i.currentSrc), i.naturalWidth, getComputedStyle(i.parentElement).opacity]),
       );
       check(portrait.length === 1 && portrait[0][0].includes(`/team/${slug}-portrait-${theme}.webp`) && portrait[0][1] > 0 && +portrait[0][2] > 0.95, `${tag}: ${name} reveals the matching ${theme} chrome character ${JSON.stringify(portrait)}`);
-      if (slug === "ahsan-hussain" || slug === "maya-khan") await shot(page, `team-${slug}-${w}-${theme}`);
+      if (slug === "ahsan-hussain" || slug === "natasha") await shot(page, `team-${slug}-${w}-${theme}`);
       check(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]")), `${tag}: focus moves into ${name}'s profile`);
       await dialog.getByRole("button", { name: "Close profile" }).click();
       await page.waitForTimeout(600);
@@ -121,7 +121,7 @@ for (const theme of ["dark", "light"]) {
     await dialog.getByRole("button", { name: "Previous" }).click();
     await page.waitForTimeout(500);
     const t4 = await title();
-    check([t1, t2, t3, t4].join("|") === "Maya Khan|Oliver Bennett|Daniel Reed|Oliver Bennett", `${tag}: Next/Previous cycle and wrap (${[t1, t2, t3, t4].join(" → ")})`);
+    check([t1, t2, t3, t4].join("|") === "Natasha|Oliver Bennett|Daniel Reed|Oliver Bennett", `${tag}: Next/Previous cycle and wrap (${[t1, t2, t3, t4].join(" → ")})`);
     await page.keyboard.press("ArrowRight");
     await page.waitForTimeout(500);
     check((await title()) === "Daniel Reed", `${tag}: ArrowRight moves to the next profile`);
@@ -167,8 +167,9 @@ for (const theme of ["dark", "light"]) {
     check((await page.locator('img[src*="-portrait-"]').count()) === 0, `${tag}: no character portraits on the homepage`);
     check((await preview.getByRole("heading").textContent()) === "The People Behind CatchZone", `${tag}: homepage preview headline`);
     await shot(page, `home-team-preview-${w}-${theme}`);
-    const cta = page.locator("section#work a[data-demo-state]");
-    check((await cta.textContent()).includes("Book a Demonstration") && (await cta.getAttribute("href")) === "/voice#voice-contact", `${tag}: homepage Voice CTA is 'Book a Demonstration' → /voice#voice-contact while the demo is paused`);
+    // 2027 homepage: Voice sits in "Our Specialist Products" and links to its pages (no live-demo claim).
+    const cta = page.locator("section#products").getByRole("link", { name: /Explore CatchZone Voice/ });
+    check((await cta.getAttribute("href")) === "/voice" && (await page.locator("main a[data-demo-state='live']").count()) === 0, `${tag}: homepage Voice CTA → /voice; no live-demo link while the demo is paused`);
     await preview.getByRole("link", { name: /Meet the Team/ }).click();
     await page.waitForURL("**/about#team");
     await page.waitForTimeout(800);
@@ -183,7 +184,7 @@ for (const theme of ["dark", "light"]) {
   const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
   const page = await c.newPage();
   await page.goto(`${BASE}/about#team`, { waitUntil: "networkidle" });
-  await page.locator("#team").getByRole("button", { name: /^Maya Khan,/ }).click();
+  await page.locator("#team").getByRole("button", { name: /^Natasha,/ }).click();
   await page.getByRole("dialog").waitFor({ timeout: 400 });
   await page.waitForTimeout(450);
   const op = await page.getByRole("dialog").locator('img[src*="portrait"]').first().evaluate((i) => getComputedStyle(i.parentElement).opacity);
@@ -213,8 +214,9 @@ for (const theme of ["dark", "light"]) {
   const c = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   const page = await c.newPage();
   await page.route("**/api/voice/status", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"available":true,"trialSeconds":60}' }));
-  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  const cta = page.locator("section#work a[data-demo-state]");
+  // The demo-aware CTA lives on /voice/business since the 2027 homepage moved Voice into "Our Specialist Products".
+  await page.goto(`${BASE}/voice/business`, { waitUntil: "networkidle" });
+  const cta = page.locator("main a[data-demo-state]").first();
   await page.waitForTimeout(600);
   check((await cta.textContent()).includes("Try the live demo") && (await cta.getAttribute("href")) === "/voice#studio", "Voice CTA: switches to live wording only when /api/voice/status reports available");
   await page.unroute("**/api/voice/status");
@@ -247,7 +249,7 @@ for (const theme of ["dark", "light"]) {
       ["Get Lumi on Google Play (opens in a new tab)", "https://play.google.com/store/apps/details?id=com.catchzone.lumi"],
       ["Get IEH: CSCS Test Prep on Google Play (opens in a new tab)", "https://play.google.com/store/apps/details?id=com.catchzone.cscs"],
       ["Get Rawdah Cycle on Google Play (opens in a new tab)", "https://play.google.com/store/apps/details?id=com.catchzone.rawdahcycle"],
-      ["Get Rawdah Cycle on the App Store (opens in a new tab)", "https://apps.apple.com/us/app/rawdah-islamic-period-tracker/id6816722339"],
+      ["Get Rawdah Cycle on the App Store (opens in a new tab)", "https://apps.apple.com/gb/app/rawdah-islamic-period-tracker/id6816722339"],
       ["Get IslamQuest on Google Play (opens in a new tab)", "https://play.google.com/store/apps/details?id=com.islamquest.app"],
       ["Get IslamQuest on the App Store (opens in a new tab)", "https://apps.apple.com/gb/app/islamquest/id6786728172"],
     ];
@@ -258,12 +260,14 @@ for (const theme of ["dark", "light"]) {
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(ov <= 0, `${theme} @${w}: IslamQuest case study has no horizontal overflow`);
     for (const [slug, both] of [["islamquest", true], ["rawdah-cycle", true], ["lumi", false], ["cscs", false]]) {
-      await page.goto(`${BASE}/work/${slug}`, { waitUntil: "networkidle" });
+      // "load", not "networkidle": case studies stream trailer video.
+      await page.goto(`${BASE}/work/${slug}`, { waitUntil: "load" });
+      await page.waitForTimeout(400);
       const links = await page.locator("main a[target=_blank]").evaluateAll((as) => as.map((a) => a.href).filter((h) => /play\.google|apps\.apple/.test(h)));
       const text = await page.locator("main").textContent();
       check(
-        both ? links.some((h) => h.includes("apps.apple.com")) && links.some((h) => h.includes("play.google.com")) : links.every((h) => h.includes("play.google.com")) && /iOS planned for December 2026/i.test(text),
-        `${theme} @${w}: /work/${slug} availability (${both ? "Google Play + App Store" : "Google Play, iOS planned for December 2026"})`,
+        both ? links.some((h) => h.includes("apps.apple.com")) && links.some((h) => h.includes("play.google.com")) : links.every((h) => h.includes("play.google.com")) && /iOS coming soon/i.test(text) && !/planned for|October 2026|December 2026/i.test(text),
+        `${theme} @${w}: /work/${slug} availability (${both ? "Google Play + App Store" : "Google Play, iOS coming soon, no dated promise"})`,
       );
     }
     if (w === 1440) {

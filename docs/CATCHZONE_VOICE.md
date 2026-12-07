@@ -21,21 +21,21 @@ already disallowed in robots.
 
 ## Homepage
 
-Integrated on the live-site base (`claude/eloquent-galileo-82ee5u`), whose
-homepage is `CinematicJourney` (orbit hero → Idea → Design → Build → Ship)
-followed by `SelectedWork`.
+Since the 2027 commercial update the homepage order is: `CinematicJourney`
+(untouched) → AI & Business Automation → **Our Specialist Products** (School HR
+and Voice, `src/components/sections/SpecialistProducts.tsx`) → Websites,
+Software & Managed Support → Selected Work → Complete Digital Ecosystem →
+Process → Team → final call to action.
 
-- `CinematicJourney` and its canvas/timeline code are untouched.
-- Inside `SelectedWork` (section 05, same wrapper and hand-off gradient from
-  the journey), the IslamQuest feature is replaced by `VoiceSpotlight`
-  (Voice logo, EN ⇄ ES speaker bridge, capabilities, CTAs to `/voice`).
-  The "Also live on Google Play" row excludes IslamQuest; IslamQuest's
-  `/work` feature (`FeaturedProjectCard`), case study, app links and project
-  data are unchanged.
-- "Voice" is added to the primary navigation (desktop + mobile) and the
-  footer through `src/data/navigation.ts`; the nav/footer components keep
-  their live design. There is no extra hero entry point, so the journey's
-  opening composition stays exactly as live.
+- Voice appears in "Our Specialist Products" with its logo and links to
+  `/voice` and `/voice/business#voice-contact`. It never implies the live demo
+  is available; the demo-aware `VoiceDemoCta` (which switches wording only when
+  `/api/voice/status` reports the demo ready) is used on `/voice/business`.
+- The earlier homepage `VoiceSpotlight` was retired with that reorder.
+  IslamQuest's `/work` feature, case study, store links and project data are
+  unchanged.
+- Voice is reached from the Products menu (desktop + mobile), the footer and
+  CatchZone Connect, all through `src/data/products.ts` / `src/data/navigation.ts`.
 
 ## Branding & themes
 

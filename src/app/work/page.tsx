@@ -52,9 +52,10 @@ export default function WorkPage() {
               Platforms, dashboards and connected software designed around real-world workflows.
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted md:text-base">
-              Seven systems across events, education, training, hospitality,
-              recruitment and logistics — designed and built by CatchZone to
-              show how we approach each sector&apos;s workflows.
+              Seven illustrative systems across events, education, training,
+              hospitality, recruitment and logistics — designed and built by
+              CatchZone, with fictional organisations and sample data, to show
+              how we approach each sector&apos;s workflows.
             </p>
 
             <div className="mt-14 md:mt-16">
