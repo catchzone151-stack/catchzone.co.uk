@@ -5,7 +5,14 @@ import { AtmosphereLayer } from "@/components/ui/AtmosphereLayer";
 import { BetterTogether } from "@/components/pricing/BetterTogether";
 import { BookCallLink } from "@/components/booking/BookCallLink";
 import { isBookable } from "@/data/booking";
-import { enquiryHref, formatFrom, pricedServices, pricingFaqs, type PricedService } from "@/data/pricing";
+import { ENGINEERING_IDS, enquiryHref, formatFrom, fromAmount, offerById, pricingFaqs, type Offer } from "@/data/pricing";
+
+// Interim: the original five engineering services (the page is rebuilt by category below).
+type PricedService = Offer & { from: number; deliverables: string[]; deliverablesLabel: string };
+const pricedServices: PricedService[] = ENGINEERING_IDS.map((id) => {
+  const o = offerById(id)!;
+  return { ...o, from: fromAmount(id), deliverables: o.includes, deliverablesLabel: o.includesLabel };
+});
 import { breadcrumbJsonLd, jsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({

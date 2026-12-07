@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import {
-  buildTypeOptions,
+  serviceOptions,
   legacyBuildTypeOptions,
-  startingPointOptions,
+  stepTwoFor,
   priorityOptions,
   budgetOptions,
+  legacyBudgetOptions,
+  cleanDetail,
   type ProjectBrief,
 } from "@/data/project-config";
 import { buildProjectBriefEmail } from "@/lib/email/projectBriefEmail";
@@ -39,10 +41,13 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FROM_RE = /^(?:[^<>\r\n]{1,80} <)?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/;
 const SUBMISSION_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 
-const VALID_BUILD_TYPES = new Set([...buildTypeOptions, ...legacyBuildTypeOptions].map((o) => o.id));
-const VALID_STARTING_POINTS = new Set(startingPointOptions.map((o) => o.id));
+const VALID_BUILD_TYPES = new Set([...serviceOptions, ...legacyBuildTypeOptions].map((o) => o.id));
 const VALID_PRIORITIES = new Set(priorityOptions.map((o) => o.id));
-const VALID_BUDGETS = new Set(budgetOptions.map((o) => o.id));
+const VALID_BUDGETS = new Set([...budgetOptions, ...legacyBudgetOptions].map((o) => o.id));
+
+/** Step 2 depends on the service, so its allowlist does too. */
+const validStartingPoint = (buildType: string, value: unknown) =>
+  typeof value === "string" && stepTwoFor(buildType).options.some((o) => o.id === value) ? value : "";
 
 /** Strips control/newline characters that have no business in a header or single-line field. */
 function cleanLine(value: unknown, maxLen: number): string {
@@ -113,9 +118,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  const buildType = typeof raw.buildType === "string" && VALID_BUILD_TYPES.has(raw.buildType) ? raw.buildType : "";
   const brief: ProjectBrief = {
-    buildType: VALID_BUILD_TYPES.has(raw.buildType ?? "") ? raw.buildType! : "",
-    startingPoint: VALID_STARTING_POINTS.has(raw.startingPoint ?? "") ? raw.startingPoint! : "",
+    buildType,
+    startingPoint: buildType ? validStartingPoint(buildType, raw.startingPoint) : "",
     priorities: Array.isArray(raw.priorities)
       ? [...new Set(raw.priorities.filter((p): p is string => typeof p === "string" && VALID_PRIORITIES.has(p)))]
       : [],
@@ -126,6 +132,8 @@ export async function POST(request: Request) {
     phone: cleanLine(raw.phone, MAX_LEN.phone),
     description: typeof raw.description === "string" ? raw.description.trim().slice(0, MAX_LEN.description) : "",
   };
+  const detail = buildType ? cleanDetail(buildType, raw.detail) : "";
+  if (detail) brief.detail = detail;
 
   // Optional "Better Together" combination: only an approved pair is kept,
   // and the build type must be one of its two services.

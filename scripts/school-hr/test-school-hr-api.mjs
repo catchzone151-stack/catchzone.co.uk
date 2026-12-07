@@ -211,11 +211,11 @@ await test("main navigation is Services | Products | Work | Pricing | About, wit
   assert.ok(!products.isProductsPath("/services"));
 });
 
-await test("footer columns: Services (3 + flagship), Products, Company", () => {
+await test("footer columns: Services (AI first, ecosystem last), Products, Company", () => {
   const [svc, prod, company] = nav.footerColumns;
   assert.equal(svc.title, "Services");
-  assert.equal(svc.links.length, 4);
-  assert.equal(svc.links[3].label, "Complete Digital Ecosystems");
+  assert.equal(svc.links[0].href, "/services/ai-automation");
+  assert.equal(svc.links.at(-1).label, "Complete Digital Ecosystems");
   assert.equal(prod.title, "Products");
   assert.deepEqual(prod.links.slice(0, 2).map((l) => l.href), ["/voice", "/school-hr"]);
   assert.deepEqual(company.links.map((l) => l.href), ["/work", "/pricing", "/about", "/careers", "/privacy"]);

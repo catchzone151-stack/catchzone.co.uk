@@ -6,7 +6,7 @@ import { AtmosphereLayer } from "@/components/ui/AtmosphereLayer";
 import { ProductCards } from "@/components/products/ProductCards";
 import { breadcrumbJsonLd, jsonLd, pageMetadata } from "@/lib/seo";
 import { BookCallLink } from "@/components/booking/BookCallLink";
-import { enquiryHref, formatFrom, serviceById, type ServiceId } from "@/data/pricing";
+import { enquiryHref, formatFrom, formatPrice, fromAmount, serviceById, type ServiceId } from "@/data/pricing";
 
 /** Starting prices shown under each discipline (figures from src/data/pricing.ts). */
 const DISCIPLINE_PRICES: Record<string, [label: string, id: ServiceId][]> = {
@@ -24,7 +24,7 @@ function PriceLine({ label, id }: { label: string; id: ServiceId }) {
     <li>
       <Link href={`/pricing#${service.anchor}`} className="group inline-flex flex-wrap items-baseline gap-x-2 text-sm text-ink-muted transition-colors hover:text-ink">
         {label}
-        <span className="mono whitespace-nowrap text-xs text-accent-cyan">{formatFrom(service.from)}</span>
+        <span className="mono whitespace-nowrap text-xs text-accent-cyan">{formatPrice(service.price)}</span>
       </Link>
     </li>
   );
@@ -136,7 +136,7 @@ export default function ServicesPage() {
               <p className="mt-4 flex items-baseline gap-2">
                 <span className="mono text-[11px] uppercase tracking-[0.2em] text-accent-iris">From</span>{" "}
                 <span className="font-display text-2xl font-bold text-ink">
-                  {formatFrom(serviceById("complete-ecosystem")!.from).replace("From ", "")}
+                  {formatFrom(fromAmount("complete-ecosystem")).replace("From ", "")}
                 </span>
                 <span className="text-xs text-ink-muted">for an agreed, defined scope</span>
               </p>

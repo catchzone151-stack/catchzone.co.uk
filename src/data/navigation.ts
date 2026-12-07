@@ -1,4 +1,3 @@
-import { services, flagshipService } from "@/data/services";
 import { products } from "@/data/products";
 
 export interface NavLink {
@@ -7,12 +6,13 @@ export interface NavLink {
 }
 
 /**
- * Main navigation: Services | Products | Work | Pricing | About. Products also
- * opens a menu. `wideOnly` links join the desktop pill from 1024px, where there
- * is room beside the logo and Start a Project; they're always in the mobile menu.
+ * Main navigation: Services | Products | Work | Pricing | About. Services and
+ * Products also open menus. `wideOnly` links join the desktop pill from
+ * 1024px, where there is room beside the logo and Start a Project; they're
+ * always in the mobile menu.
  */
-export const primaryNav: (NavLink & { menu?: "products"; wideOnly?: boolean })[] = [
-  { label: "Services", href: "/services" },
+export const primaryNav: (NavLink & { menu?: "products" | "services"; wideOnly?: boolean })[] = [
+  { label: "Services", href: "/services", menu: "services" },
   { label: "Products", href: "/products", menu: "products" },
   { label: "Work", href: "/work" },
   { label: "Pricing", href: "/pricing", wideOnly: true },
@@ -24,12 +24,69 @@ export const primaryCta: NavLink = {
   href: "/start-a-project",
 };
 
+export interface ServiceMenuItem extends NavLink {
+  index: string;
+  description: string;
+  /** Specialist pages inside the area. */
+  children?: NavLink[];
+}
+
+/**
+ * The service hierarchy, in priority order — used by the Services menu, the
+ * mobile menu, the footer and the Services overview so they never disagree.
+ */
+export const servicesMenu: ServiceMenuItem[] = [
+  {
+    index: "01",
+    label: "AI & Business Automation",
+    href: "/services/ai-automation",
+    description: "Assistants, receptionists, concierges and automated workflows.",
+    children: [
+      { label: "AI Website Assistants", href: "/services/ai-assistants" },
+      { label: "AI Receptionists", href: "/services/ai-receptionists" },
+      { label: "Digital Concierge", href: "/services/digital-concierge" },
+    ],
+  },
+  {
+    index: "02",
+    label: "Websites & Digital Experiences",
+    href: "/services/web",
+    description: "Health checks, essential websites and bespoke digital experiences.",
+  },
+  {
+    index: "03",
+    label: "Maintenance & Support",
+    href: "/services/maintenance",
+    description: "Monthly care plans for websites and systems.",
+  },
+  {
+    index: "04",
+    label: "Business Platforms & Applications",
+    href: "/services/systems",
+    description: "Web apps, Android & iOS apps, platforms, dashboards and portals.",
+    children: [{ label: "Android & iOS Apps", href: "/services/apps" }],
+  },
+  {
+    index: "05",
+    label: "Complete Digital Ecosystems",
+    href: "/services#flagship",
+    description: "Website, apps, systems and data — engineered as one.",
+  },
+];
+
 export const footerColumns: { title: string; links: NavLink[] }[] = [
   {
     title: "Services",
     links: [
-      ...services.map((s) => ({ label: s.shortName, href: `/services/${s.slug}` })),
-      { label: flagshipService.name, href: "/services#flagship" },
+      { label: "AI & Business Automation", href: "/services/ai-automation" },
+      { label: "AI Website Assistants", href: "/services/ai-assistants" },
+      { label: "AI Receptionists", href: "/services/ai-receptionists" },
+      { label: "Digital Concierge", href: "/services/digital-concierge" },
+      { label: "Websites", href: "/services/web" },
+      { label: "Maintenance & Support", href: "/services/maintenance" },
+      { label: "Business Platforms", href: "/services/systems" },
+      { label: "Android & iOS Apps", href: "/services/apps" },
+      { label: "Complete Digital Ecosystems", href: "/services#flagship" },
     ],
   },
   {

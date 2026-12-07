@@ -1,13 +1,14 @@
 import {
   budgetOptions,
-  buildTypeOptions,
+  legacyBudgetOptions,
   legacyBuildTypeOptions,
   priorityOptions,
-  startingPointOptions,
+  serviceOptions,
+  stepTwoFor,
   type ConfigOption,
   type ProjectBrief,
 } from "@/data/project-config";
-import { combinationName, findCombination, formatFrom, serviceById } from "@/data/pricing";
+import { combinationName, findCombination, formatFrom, offers, priceSentence } from "@/data/pricing";
 
 /**
  * Formats a validated Start a Project brief as the notification email sent
@@ -34,20 +35,27 @@ interface Row {
 
 function sections(brief: ProjectBrief) {
   const combo = brief.combination ? findCombination(brief.combination) : undefined;
-  const service = serviceById(brief.buildType);
+  // Published price basis for the chosen service (care plans list each plan).
+  const prices = offers
+    .filter((o) => o.enquiryService === brief.buildType)
+    .map((o) => (o.id === brief.buildType ? priceSentence(o.price) : `${o.shortName} ${priceSentence(o.price)}`));
   const buildValue = combo
     ? `${combinationName(combo)} — combined build (${formatFrom(combo.from)})`
-    : `${labelFor([...buildTypeOptions, ...legacyBuildTypeOptions], brief.buildType)}${service ? ` (${formatFrom(service.from)})` : ""}`;
+    : `${labelFor([...serviceOptions, ...legacyBuildTypeOptions], brief.buildType)}${prices.length ? ` (${prices.join("; ")})` : ""}`;
+  const stepTwo = stepTwoFor(brief.buildType);
   const project: Row[] = [
-    { label: "1. What are we building?", value: buildValue },
-    { label: "2. Where are you now?", value: labelFor(startingPointOptions, brief.startingPoint) },
+    { label: "1. What can we help with?", value: buildValue },
+    { label: `2. ${stepTwo.question}`, value: labelFor(stepTwo.options, brief.startingPoint) },
+    ...(brief.detail && stepTwo.detail
+      ? [{ label: `2. ${stepTwo.detail.label.replace(" (optional)", "")}`, value: brief.detail }]
+      : []),
     {
       label: "3. What matters most?",
       value: brief.priorities.length
         ? brief.priorities.map((id) => labelFor(priorityOptions, id)).join(", ")
         : "Not provided",
     },
-    { label: "4. Project investment", value: labelFor(budgetOptions, brief.budget) },
+    { label: "4. Budget", value: labelFor([...budgetOptions, ...legacyBudgetOptions], brief.budget) },
   ];
   const contact: Row[] = [
     { label: "Name", value: brief.name },
@@ -67,7 +75,10 @@ export function buildProjectBriefEmail(brief: ProjectBrief, submittedAt: Date) {
     timeZone: "Europe/London",
   }).format(submittedAt);
 
-  const subject = `New project brief: ${brief.name}${brief.company ? ` (${brief.company})` : ""}${combo ? ` — ${combinationName(combo)}` : ""}`;
+  const serviceLabel = combo
+    ? combinationName(combo)
+    : [...serviceOptions, ...legacyBuildTypeOptions].find((o) => o.id === brief.buildType)?.label;
+  const subject = `New project brief: ${brief.name}${brief.company ? ` (${brief.company})` : ""}${serviceLabel ? ` — ${serviceLabel}` : ""}`;
 
   const text = [
     "New Start a Project submission from catchzone.co.uk",
@@ -76,10 +87,10 @@ export function buildProjectBriefEmail(brief: ProjectBrief, submittedAt: Date) {
     "PROJECT",
     ...project.map((r) => `${r.label}: ${r.value}`),
     "",
-    "5. ABOUT THE PROJECT",
+    "5. CONTACT",
     ...contact.map((r) => `${r.label}: ${r.value}`),
     "",
-    "Project description:",
+    "What they need:",
     brief.description,
     "",
     "Reply to this email to respond directly to the enquirer.",
@@ -100,9 +111,9 @@ export function buildProjectBriefEmail(brief: ProjectBrief, submittedAt: Date) {
 <p style="margin:0 0 20px;color:#6b7280">Submitted ${escapeHtml(when)} (UK time) via catchzone.co.uk/start-a-project</p>
 <h2 style="margin:0 0 6px;font-size:13px;color:#111827;text-transform:uppercase;letter-spacing:.08em">Project</h2>
 <table style="border-collapse:collapse;margin-bottom:20px">${rows(project)}</table>
-<h2 style="margin:0 0 6px;font-size:13px;color:#111827;text-transform:uppercase;letter-spacing:.08em">5. About the project</h2>
+<h2 style="margin:0 0 6px;font-size:13px;color:#111827;text-transform:uppercase;letter-spacing:.08em">5. Contact</h2>
 <table style="border-collapse:collapse;margin-bottom:16px">${rows(contact)}</table>
-<p style="margin:0 0 6px;color:#6b7280">Project description</p>
+<p style="margin:0 0 6px;color:#6b7280">What they need</p>
 <div style="white-space:pre-wrap;padding:14px 16px;background:#f9fafb;border-radius:8px;color:#111827">${escapeHtml(brief.description)}</div>
 <p style="margin:20px 0 0;color:#6b7280;font-size:12px">Reply to this email to respond directly to ${escapeHtml(brief.name)}.</p>
 </div></body></html>`;

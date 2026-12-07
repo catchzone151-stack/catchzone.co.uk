@@ -3,14 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  buildTypeOptions,
-  startingPointOptions,
+  serviceOptions,
+  serviceGroups,
+  groupFor,
+  stepTwoFor,
   priorityOptions,
   budgetOptions,
+  cleanDetail,
   type ConfigOption,
   type ProjectBrief,
 } from "@/data/project-config";
-import { combinationName, findCombination, formatFrom, type Combination } from "@/data/pricing";
+import {
+  combinationName,
+  entryAmount,
+  findCombination,
+  formatFrom,
+  formatGBP,
+  isMonthly,
+  offers,
+  type Combination,
+} from "@/data/pricing";
 
 type SubmitState =
   | { status: "idle" }
@@ -28,29 +40,57 @@ function newSubmissionId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** "£150", "From £750", "From £49 / month" — the lowest public figure behind a form option. */
+function priceHint(serviceId: string): string | undefined {
+  const matching = offers.filter((o) => o.enquiryService === serviceId);
+  const priced = matching
+    .map((o) => ({ amount: entryAmount(o.price), monthly: isMonthly(o.price), fixed: o.price.kind === "fixed" }))
+    .filter((p): p is { amount: number; monthly: boolean; fixed: boolean } => p.amount !== undefined)
+    .sort((a, b) => a.amount - b.amount);
+  const first = priced[0];
+  if (!first) return matching.some((o) => o.price.kind === "tailored") ? "Tailored quotation" : undefined;
+  if (serviceId === "school-hr") return `From ${formatGBP(1.75)} per employee / month`;
+  if (first.monthly) return `${priced.length > 1 || !first.fixed ? "From " : ""}${formatGBP(first.amount)} / month`;
+  return first.fixed && priced.length === 1 ? formatGBP(first.amount) : formatFrom(first.amount);
+}
+
 /**
- * Pricing deep links: `?service=premium-website` preselects one service;
- * `?service=premium-website,mobile-app` preselects an approved combination.
- * Unknown values are ignored, so the form simply starts empty.
+ * Deep links: `?service=premium-website` preselects one service;
+ * `?service=premium-website,mobile-app` preselects an approved combination;
+ * `&plan=` preselects a step-2 answer and `&staff=` a School HR headcount.
+ * Unknown values are ignored, so the form simply starts empty. Never personal data.
  */
-function readServiceParam(): { buildType: string; combination: Combination | null } | null {
+function readPreset(): { buildType: string; combination: Combination | null; plan: string; detail: string } | null {
   if (typeof window === "undefined") return null;
-  const raw = new URLSearchParams(window.location.search).get("service");
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get("service");
   if (!raw) return null;
   const ids = raw.split(",").map((id) => id.trim()).filter(Boolean).slice(0, 2);
+  let buildType = "";
+  let combination: Combination | null = null;
   if (ids.length === 2) {
-    const combination = findCombination(ids);
-    return combination ? { buildType: combination.services[0], combination } : null;
+    combination = findCombination(ids) ?? null;
+    if (!combination) return null;
+    buildType = combination.services[0];
+  } else if (serviceOptions.some((o) => o.id === ids[0])) {
+    buildType = ids[0]!;
+  } else {
+    return null;
   }
-  return buildTypeOptions.some((o) => o.id === ids[0]) ? { buildType: ids[0]!, combination: null } : null;
+  const planParam = params.get("plan") ?? "";
+  const plan = stepTwoFor(buildType).options.some((o) => o.id === planParam) ? planParam : "";
+  const detail = groupFor(buildType) === "school-hr" ? cleanDetail(buildType, params.get("staff") ?? "") : "";
+  return { buildType, combination, plan, detail };
 }
 
 function buildMailto(brief: ProjectBrief) {
   const subject = `Project brief — ${brief.name}${brief.company ? ` (${brief.company})` : ""}`;
   const combo = brief.combination ? findCombination(brief.combination) : undefined;
+  const stepTwo = stepTwoFor(brief.buildType);
   const body = [
-    `Build type: ${combo ? `${combinationName(combo)} (combined build)` : labelFor(buildTypeOptions, brief.buildType)}`,
-    `Starting point: ${labelFor(startingPointOptions, brief.startingPoint)}`,
+    `Service: ${combo ? `${combinationName(combo)} (combined build)` : labelFor(serviceOptions, brief.buildType)}`,
+    `${stepTwo.question} ${labelFor(stepTwo.options, brief.startingPoint)}`,
+    ...(brief.detail && stepTwo.detail ? [`${stepTwo.detail.label.replace(" (optional)", "")}: ${brief.detail}`] : []),
     `Priorities: ${brief.priorities.map((id) => labelFor(priorityOptions, id)).join(", ")}`,
     `Budget: ${labelFor(budgetOptions, brief.budget)}`,
     "",
@@ -71,23 +111,28 @@ function OptionGrid({
   selected,
   onSelect,
   multi = false,
+  hint,
+  compact = false,
 }: {
   options: { id: string; label: string }[];
   selected: string[];
   onSelect: (id: string) => void;
   multi?: boolean;
+  hint?: (id: string) => string | undefined;
+  compact?: boolean;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className={`grid sm:grid-cols-2 ${compact ? "gap-2.5" : "gap-3"}`}>
       {options.map((option) => {
         const isSelected = selected.includes(option.id);
+        const note = hint?.(option.id);
         return (
           <button
             key={option.id}
             type="button"
             aria-pressed={isSelected}
             onClick={() => onSelect(option.id)}
-            className={`rounded-xl border px-5 py-4 text-left text-sm font-medium transition-colors ${
+            className={`rounded-xl border text-left text-sm font-medium transition-colors ${compact ? "px-4 py-3" : "px-5 py-4"} ${
               isSelected
                 ? "border-accent-cyan bg-accent-cyan/10 text-accent-cyan"
                 : "border-line bg-surface text-ink-muted hover:border-ink/30 hover:text-ink"
@@ -102,6 +147,7 @@ function OptionGrid({
               />
             )}
             {option.label}
+            {note && <span className="mono mt-0.5 block text-[11px] font-normal text-ink-faint">{note}</span>}
           </button>
         );
       })}
@@ -115,6 +161,8 @@ export function ProjectConfigurator() {
   // A "Better Together" combination chosen on /pricing (two services).
   const [combination, setCombination] = useState<Combination | null>(null);
   const [startingPoint, setStartingPoint] = useState("");
+  // Optional step-2 detail: website address, tools in use or School HR staff count.
+  const [detail, setDetail] = useState("");
   const [priorities, setPriorities] = useState<string[]>([]);
   const [budget, setBudget] = useState("");
   const [contact, setContact] = useState({
@@ -133,16 +181,25 @@ export function ProjectConfigurator() {
 
   // Preselect from a Pricing CTA. Read after hydration so the page stays static.
   useEffect(() => {
-    const preset = readServiceParam();
+    const preset = readPreset();
     if (!preset) return;
     setBuildType(preset.buildType);
     setCombination(preset.combination);
+    if (preset.plan) setStartingPoint(preset.plan);
+    if (preset.detail) setDetail(preset.detail);
   }, []);
 
   function selectBuildType(id: string) {
     setCombination(null);
+    // Step 2 depends on the kind of service — keep an answer only if it still applies.
+    if (groupFor(id) !== groupFor(buildType)) {
+      setStartingPoint("");
+      setDetail("");
+    }
     setBuildType(id);
   }
+
+  const stepTwo = stepTwoFor(buildType);
 
   function goTo(nextStep: number) {
     setStep(nextStep);
@@ -169,6 +226,7 @@ export function ProjectConfigurator() {
     priorities,
     budget,
     ...contact,
+    ...(detail.trim() ? { detail: detail.trim() } : {}),
     ...(combination ? { combination: [...combination.services] } : {}),
   };
 
@@ -181,7 +239,7 @@ export function ProjectConfigurator() {
       errors.email = "Please enter a valid email address.";
     }
     if (!contact.description.trim()) {
-      errors.description = "Tell us a little about what you're building.";
+      errors.description = "Tell us a little about what you need.";
     }
     return errors;
   }
@@ -266,14 +324,24 @@ export function ProjectConfigurator() {
                 tabIndex={-1}
                 className="font-display text-2xl font-bold text-ink outline-none"
               >
-                What are we building?
+                What can we help with?
               </h2>
-              <div className="mt-6">
-                <OptionGrid
-                  options={buildTypeOptions}
-                  selected={combination ? [...combination.services] : buildType ? [buildType] : []}
-                  onSelect={selectBuildType}
-                />
+              <p className="mt-2 text-sm text-ink-muted">Choose the closest match — you can explain the details later.</p>
+              <div className="mt-6 space-y-6">
+                {serviceGroups.map((group) => (
+                  <div key={group.id} role="group" aria-labelledby={`service-group-${group.id}`}>
+                    <p id={`service-group-${group.id}`} className="mono mb-2.5 text-[11px] uppercase tracking-[0.18em] text-ink-faint">
+                      {group.label}
+                    </p>
+                    <OptionGrid
+                      options={serviceOptions.filter((o) => group.groups.includes(o.group))}
+                      selected={combination ? [...combination.services] : buildType ? [buildType] : []}
+                      onSelect={selectBuildType}
+                      hint={priceHint}
+                      compact
+                    />
+                  </div>
+                ))}
               </div>
               {combination && (
                 <p className="mt-4 text-sm leading-relaxed text-ink-muted" role="status">
@@ -294,15 +362,40 @@ export function ProjectConfigurator() {
                 tabIndex={-1}
                 className="font-display text-2xl font-bold text-ink outline-none"
               >
-                Where are you now?
+                {stepTwo.question}
               </h2>
               <div className="mt-6">
                 <OptionGrid
-                  options={startingPointOptions}
+                  options={stepTwo.options}
                   selected={startingPoint ? [startingPoint] : []}
                   onSelect={setStartingPoint}
                 />
               </div>
+              {stepTwo.detail && (
+                <div className="mt-6">
+                  <label htmlFor="detail" className="mono text-xs uppercase tracking-wider text-ink-faint">
+                    {stepTwo.detail.label}
+                  </label>
+                  <input
+                    id="detail"
+                    inputMode={stepTwo.detail.inputMode}
+                    type="text"
+                    autoComplete={stepTwo.detail.inputMode === "url" ? "url" : "off"}
+                    maxLength={stepTwo.detail.maxLength}
+                    aria-describedby="detail-hint"
+                    value={detail}
+                    onChange={(e) =>
+                      setDetail(
+                        stepTwo.detail!.inputMode === "numeric" ? e.target.value.replace(/[^\d]/g, "") : e.target.value,
+                      )
+                    }
+                    className="mt-2 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-accent-cyan focus-visible:ring-2 focus-visible:ring-accent-cyan/30"
+                  />
+                  <p id="detail-hint" className="mt-1.5 text-xs text-ink-faint">
+                    {stepTwo.detail.hint}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -334,8 +427,9 @@ export function ProjectConfigurator() {
                 tabIndex={-1}
                 className="font-display text-2xl font-bold text-ink outline-none"
               >
-                Project investment
+                What budget do you have in mind?
               </h2>
+              <p className="mt-2 text-sm text-ink-muted">A rough guide is fine — it helps us suggest the right scope.</p>
               <div className="mt-6">
                 <OptionGrid
                   options={budgetOptions}
@@ -353,7 +447,7 @@ export function ProjectConfigurator() {
                 tabIndex={-1}
                 className="font-display text-2xl font-bold text-ink outline-none"
               >
-                Tell us about the project
+                Tell us about it
               </h2>
 
               {/* Honeypot — hidden from real visitors, catches basic bots. The
@@ -435,7 +529,7 @@ export function ProjectConfigurator() {
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor="description" className="mono text-xs uppercase tracking-wider text-ink-faint">
-                    Project description
+                    What do you need?
                   </label>
                   <textarea
                     id="description"

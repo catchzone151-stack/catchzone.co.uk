@@ -133,38 +133,98 @@ await test("missing / invalid fields → 400 missing_fields, nothing sent", asyn
   assert.equal(fetchCalls.length, 0);
 });
 
-await test("pricing deep links: new step-1 ids accepted; legacy 'web-platform' still accepted and labelled", async () => {
+await test("service list: every 2027 service id accepted with its published price basis; legacy 'web-platform' still labelled", async () => {
   setEnv({ RESEND_API_KEY: "re_test_key" });
   resendOk();
-  for (const [buildType, label] of [
-    ["premium-website", "Premium Website (From £3,500)"],
-    ["web-application", "Web Application (From £4,000)"],
-    ["mobile-app", "Android & iOS Mobile App (From £4,000)"],
-    ["business-system", "Business Platform (From £6,200)"],
-    ["complete-ecosystem", "Complete Digital Ecosystem (From £18,000)"],
-    ["not-sure", "Not Sure Yet"],
-    ["web-platform", "Web Platform"],
-  ]) {
+  const cases = [
+    ["website-health-check", "no-website", "Website Health Check (£150 fixed price)"],
+    ["website-improvement", "website-improve", "Website Improvements (£350 fixed price)"],
+    ["essential-website", "no-website", "Essential Business Website (from £750)"],
+    ["premium-website", "website-replace", "Professional Bespoke Website (from £3,500)"],
+    ["automation-review", "enquiries", "Business Automation Review (£150 fixed price)"],
+    ["business-automation", "admin-data", "Business Automation (from £500)"],
+    ["ai-assistant", "customer-questions", "AI Website Assistant (from £395 to implement, then a managed service from £79 per month)"],
+    ["ai-receptionist", "calls", "AI Receptionist (from £595 to implement, then a managed service from £99 per month)"],
+    ["digital-concierge", "enquiries", "Digital Concierge (from £750)"],
+    ["advanced-ai", "admin-data", "Advanced AI Integration (a tailored quotation)"],
+    ["website-care", "business-care", "Website Care Plan (Essential Care £49 per month; Business Care £99 per month)"],
+    ["systems-care", "systems-care", "Systems Maintenance (from £249 per month)"],
+    ["web-application", "idea", "Web Application (from £4,000)"],
+    ["mobile-app", "idea", "Android & iOS Mobile App (from £4,000)"],
+    ["business-system", "idea", "Business Platform (from £6,200)"],
+    ["complete-ecosystem", "idea", "Complete Digital Ecosystem (from £18,000)"],
+    ["school-hr", "standard", "CatchZone School HR (from £1.75 per employee per month, billed annually (minimum £600 a year))"],
+    ["voice", "contact-centre", "CatchZone Voice (a tailored quotation)"],
+    ["consultation", "advice", "General Consultation"],
+    ["not-sure", "not-sure", "Not Sure Yet"],
+    ["web-platform", "idea", "Web Platform"],
+  ];
+  for (const [buildType, startingPoint, label] of cases) {
     fetchCalls = [];
-    const res = await route.POST(req({ ...valid, buildType }));
+    const res = await route.POST(req({ ...valid, buildType, startingPoint }));
     assert.equal(res.status, 200, buildType);
-    assert.ok(fetchCalls[0].body.text.includes(`1. What are we building?: ${label}`), `${buildType}: ${fetchCalls[0].body.text.split("\n")[3]}`);
+    const text = fetchCalls[0].body.text;
+    assert.ok(text.includes(`1. What can we help with?: ${label}`), `${buildType}: ${text.split("\n")[4]}`);
   }
+});
+
+await test("step 2 is validated per service: an answer from another service's question is rejected", async () => {
+  setEnv({ RESEND_API_KEY: "re_test_key" });
+  resendOk();
+  for (const [buildType, startingPoint] of [["essential-website", "idea"], ["school-hr", "calls"], ["ai-receptionist", "standard"], ["web-application", "no-website"]]) {
+    const res = await route.POST(req({ ...valid, buildType, startingPoint }));
+    assert.equal(res.status, 400, `${buildType}/${startingPoint}`);
+  }
+  assert.equal(fetchCalls.length, 0);
+});
+
+await test("budgets: new bands accepted and labelled; legacy bands from cached pages still accepted", async () => {
+  setEnv({ RESEND_API_KEY: "re_test_key" });
+  resendOk();
+  for (const [budget, label] of [["under-500", "Under £500"], ["500-1k", "£500 – £1,000"], ["1k-3500", "£1,000 – £3,500"], ["3500-6500", "£3,500 – £6,500"], ["6500-15k", "£6,500 – £15,000"], ["15k-plus", "£15,000+"], ["monthly", "Monthly support"], ["not-sure", "Not Sure Yet"], ["10k-25k", "£10k – £25k"]]) {
+    fetchCalls = [];
+    assert.equal((await route.POST(req({ ...valid, budget }))).status, 200, budget);
+    assert.ok(fetchCalls[0].body.text.includes(`4. Budget: ${label}`), budget);
+  }
+  assert.equal((await route.POST(req({ ...valid, budget: "a-million" }))).status, 400);
+});
+
+await test("optional step-2 detail: validated per service (URL, tools, staff count); unsafe values dropped", async () => {
+  setEnv({ RESEND_API_KEY: "re_test_key" });
+  resendOk();
+  const send = async (extra) => {
+    fetchCalls = [];
+    assert.equal((await route.POST(req({ ...valid, ...extra }))).status, 200);
+    return fetchCalls[0].body.text;
+  };
+  let text = await send({ buildType: "website-health-check", startingPoint: "website-slow", detail: "https://example.co.uk/home" });
+  assert.ok(text.includes("2. Current website address: https://example.co.uk/home"));
+  text = await send({ buildType: "website-health-check", startingPoint: "website-slow", detail: "javascript:alert(1)" });
+  assert.ok(!text.includes("javascript:"));
+  text = await send({ buildType: "school-hr", startingPoint: "standard", detail: "85" });
+  assert.ok(text.includes("2. Approximate number of staff: 85"));
+  text = await send({ buildType: "school-hr", startingPoint: "standard", detail: "-3" });
+  assert.ok(!text.includes("Approximate number of staff"));
+  text = await send({ buildType: "business-automation", startingPoint: "enquiries", detail: "Gmail and Excel\r\nBcc: x@y.z" });
+  assert.ok(text.includes("2. Tools you use today: Gmail and Excel Bcc: x@y.z"));
+  text = await send({ buildType: "web-application", startingPoint: "idea", detail: "ignored for this service" });
+  assert.ok(!text.includes("ignored for this service"));
 });
 
 await test("combination: an approved pair is included in subject and body; unapproved/mismatched pairs are dropped", async () => {
   setEnv({ RESEND_API_KEY: "re_test_key" });
   resendOk();
-  await route.POST(req({ ...valid, buildType: "premium-website", combination: ["premium-website", "mobile-app"] }));
+  const website = { ...valid, buildType: "premium-website", startingPoint: "website-replace" };
+  await route.POST(req({ ...website, combination: ["premium-website", "mobile-app"] }));
   let body = fetchCalls[0].body;
-  assert.ok(body.subject.endsWith("— Premium Website + Android & iOS App"), body.subject);
-  assert.ok(body.text.includes("Premium Website + Android & iOS App — combined build (From £7,200)"));
+  assert.ok(body.subject.endsWith("— Bespoke Website + Android & iOS App"), body.subject);
+  assert.ok(body.text.includes("Bespoke Website + Android & iOS App — combined build (From £7,200)"));
   for (const combination of [["premium-website", "complete-ecosystem"], ["mobile-app", "business-system"], ["x", "y", "z"], "premium-website,mobile-app"]) {
     fetchCalls = [];
-    await route.POST(req({ ...valid, buildType: "premium-website", combination }));
+    await route.POST(req({ ...website, combination }));
     body = fetchCalls[0].body;
     assert.ok(!/combined build/.test(body.text), JSON.stringify(combination));
-    assert.ok(body.text.includes("Premium Website (From £3,500)"));
+    assert.ok(body.text.includes("Professional Bespoke Website (from £3,500)"));
   }
 });
 

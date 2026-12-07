@@ -11,7 +11,7 @@
  */
 
 import type { BookingEventId } from "@/data/booking";
-import { combinationName, combinations, formatFrom, serviceById, type ServiceId } from "@/data/pricing";
+import { combinationName, combinations, formatFrom, fromAmount, serviceById, type ServiceId } from "@/data/pricing";
 
 export type ChloeNodeId =
   | "start"
@@ -85,7 +85,7 @@ export const BUDGET_OPTIONS = [
   { id: "not-sure", label: "Not sure yet" },
 ] as const;
 
-const price = (id: ServiceId) => formatFrom(serviceById(id)!.from);
+const price = (id: ServiceId) => formatFrom(fromAmount(id));
 
 const START_OVER_TOPICS: ChloeAction[] = [
   { kind: "go", label: "Ask another question", node: "questions" },
