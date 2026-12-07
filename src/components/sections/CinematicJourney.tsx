@@ -472,6 +472,7 @@ export function CinematicJourney() {
               pointer={pointer}
               caption={caption}
               onReady={playback.markReady}
+              onFail={() => setFailed(true)}
               setRenderer={playback.setRenderer}
             />
           </CanvasBoundary>

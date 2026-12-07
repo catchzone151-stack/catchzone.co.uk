@@ -196,6 +196,8 @@ interface JourneyCanvasProps {
   /** Where the stage captions sit on screen, so the product keeps clear of them. */
   caption: CaptionRef;
   onReady: () => void;
+  /** WebGL was detected, but no context could be created for the scene. */
+  onFail: () => void;
   setRenderer: (fn: (() => void) | null) => void;
 }
 
@@ -207,6 +209,7 @@ export default function JourneyCanvas({
   pointer,
   caption,
   onReady,
+  onFail,
   setRenderer,
 }: JourneyCanvasProps) {
   // Same scene in both themes; only materials, lines, fog and lighting change.
@@ -215,7 +218,18 @@ export default function JourneyCanvas({
     <Canvas
       camera={{ fov: 38, near: 0.1, far: 80, position: [0, 0.3, 8.6] }}
       dpr={quality === "high" ? [1, 1.75] : [1, 1.35]}
-      gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+      gl={async (defaults) => {
+        try {
+          return new THREE.WebGLRenderer({ ...defaults, antialias: true, alpha: false, powerPreference: "high-performance" });
+        } catch {
+          // The context could not be created after all (GPU blocklisted or
+          // lost, too many contexts): hand over to the static journey rather
+          // than leave an empty stage. The renderer never arrives, so R3F
+          // stops here instead of raising an unhandled rejection.
+          onFail();
+          return new Promise<THREE.WebGLRenderer>(() => {});
+        }
+      }}
       // Frames are requested by the playback clock (and by resize / theme
       // changes), so nothing renders while paused, finished-and-still, or off screen.
       frameloop={visible ? "demand" : "never"}
