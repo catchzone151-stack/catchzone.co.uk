@@ -150,7 +150,7 @@ export function SchoolHrPricing() {
             {chevron}
           </span>
         </summary>
-        <div className="overflow-x-auto border-t border-white/[0.08] px-2 pb-4 sm:px-4">
+        <div className="overflow-x-auto border-t border-white/[0.08] px-2 pb-4 sm:px-4" tabIndex={0} role="region" aria-label="Package comparison">
           <table className="w-full min-w-[480px] text-left text-sm">
             <caption className="sr-only">Feature comparison of the Essentials and Standard packages</caption>
             <thead>

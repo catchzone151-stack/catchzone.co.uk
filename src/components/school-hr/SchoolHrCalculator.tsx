@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   HEADCOUNT_MESSAGES,
@@ -54,6 +54,17 @@ export function SchoolHrCalculator({
   const selected = quotes?.find((q) => q.plan.id === plan) ?? null;
   const sliderValue = staff ? Math.min(Math.max(staff, SCHOOL_HR_SLIDER_MIN), SCHOOL_HR_SLIDER_MAX) : DEFAULT_STAFF;
   const onSchoolHrPage = pathname === "/school-hr";
+
+  // Screen-reader summary of the result, settled briefly so dragging the
+  // slider announces the final figures rather than every step.
+  const summary = quotes
+    ? `${staff} staff: ${quotes.map((q) => `${q.plan.name} ${formatGBP(q.annual)} a year`).join(", ")}, plus onboarding from ${formatGBP(SCHOOL_HR_ONBOARDING_FROM)}.`
+    : "";
+  const [announced, setAnnounced] = useState(summary); // initial figures are visible; announce changes only
+  useEffect(() => {
+    const t = window.setTimeout(() => setAnnounced(summary), 700);
+    return () => window.clearTimeout(t);
+  }, [summary]);
   const quoteHref = staff
     ? `/school-hr?interest=${plan}&staff=${staff}#school-hr-contact`
     : "/school-hr#school-hr-contact";
@@ -143,6 +154,10 @@ export function SchoolHrCalculator({
             ? `More than ${SCHOOL_HR_SLIDER_MAX} staff — type the exact number above.`
             : "Count everyone who will use the system: teaching, support and office staff."
           : HEADCOUNT_MESSAGES[parsed.reason]}
+      </p>
+
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {announced}
       </p>
 
       {/* Plan comparison */}

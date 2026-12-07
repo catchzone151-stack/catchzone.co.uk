@@ -65,7 +65,7 @@ function HeroPrices({ offers }: { offers: Offer[] }) {
         {offers.map((o) => (
           <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3 first:pt-0 last:pb-0">
             <span className="text-sm font-semibold text-ink">{o.name}</span>
-            <span className="text-right">
+            <span className="ml-auto text-right">
               <span className="font-display text-lg font-bold text-ink">{formatPrice(o.price)}</span>
               <span className="block text-xs text-ink-faint">{priceQualifier(o.price)}</span>
             </span>
@@ -276,34 +276,37 @@ export function CommercialServicePage({ page }: { page: ServicePage }) {
         <section className="border-t border-line py-16 md:py-24" aria-labelledby="compare-title">
           <div className="shell">
             <SectionTitle id="compare-title" title={page.compare.title} intro={page.compare.intro} />
-            <Reveal delay={0.06} className="mt-10 overflow-x-auto rounded-2xl border border-line">
-              <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-                <caption className="sr-only">{page.compare.title}</caption>
-                <thead>
-                  <tr className="border-b border-line bg-surface">
-                    <th scope="col" className="w-1/4 px-5 py-4 font-medium text-ink-faint">
-                      <span className="sr-only">Comparison</span>
-                    </th>
-                    <th scope="col" className="px-5 py-4 font-display text-base font-bold text-ink">
-                      {page.compare.columns[0]}
-                    </th>
-                    <th scope="col" className="px-5 py-4 font-display text-base font-bold text-ink">
-                      {page.compare.columns[1]}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {page.compare.rows.map((r) => (
-                    <tr key={r.label} className="border-b border-line last:border-0">
-                      <th scope="row" className="mono px-5 py-4 align-top text-[11px] font-normal uppercase tracking-wider text-ink-faint">
-                        {r.label}
+            <Reveal delay={0.06} className="mt-10">
+              {/* Keyboard-scrollable on narrow screens (focusable, named region). */}
+              <div className="overflow-x-auto rounded-2xl border border-line" tabIndex={0} role="region" aria-labelledby="compare-title">
+                <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+                  <caption className="sr-only">{page.compare.title}</caption>
+                  <thead>
+                    <tr className="border-b border-line bg-surface">
+                      <th scope="col" className="w-1/4 px-5 py-4 font-medium text-ink-faint">
+                        <span className="sr-only">Comparison</span>
                       </th>
-                      <td className="px-5 py-4 align-top text-ink-muted">{r.a}</td>
-                      <td className="px-5 py-4 align-top text-ink-muted">{r.b}</td>
+                      <th scope="col" className="px-5 py-4 font-display text-base font-bold text-ink">
+                        {page.compare.columns[0]}
+                      </th>
+                      <th scope="col" className="px-5 py-4 font-display text-base font-bold text-ink">
+                        {page.compare.columns[1]}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {page.compare.rows.map((r) => (
+                      <tr key={r.label} className="border-b border-line last:border-0">
+                        <th scope="row" className="mono px-5 py-4 align-top text-[11px] font-normal uppercase tracking-wider text-ink-faint">
+                          {r.label}
+                        </th>
+                        <td className="px-5 py-4 align-top text-ink-muted">{r.a}</td>
+                        <td className="px-5 py-4 align-top text-ink-muted">{r.b}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Reveal>
           </div>
         </section>

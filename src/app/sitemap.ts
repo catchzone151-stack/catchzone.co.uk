@@ -24,16 +24,16 @@ const staticRoutes: [route: string, lastModified: string][] = [
   ["/services/web", COMMERCIAL_2027],
   ["/services/systems", COMMERCIAL_2027],
   ["/pricing", COMMERCIAL_2027],
-  ["/products", "2026-11-15"],
-  ["/voice", "2026-11-15"],
-  ["/voice/languages", "2026-11-14"],
-  ["/voice/business", "2026-11-15"],
-  ["/school-hr", "2026-11-15"],
+  ["/products", COMMERCIAL_2027],
+  ["/voice", COMMERCIAL_2027],
+  ["/voice/languages", COMMERCIAL_2027],
+  ["/voice/business", COMMERCIAL_2027],
+  ["/school-hr", COMMERCIAL_2027],
   ["/work", COMMERCIAL_2027],
-  ["/about", "2026-09-10"],
+  ["/about", COMMERCIAL_2027],
   ["/careers", "2026-11-15"],
   ["/start-a-project", COMMERCIAL_2027],
-  ["/privacy", "2026-11-19"],
+  ["/privacy", COMMERCIAL_2027],
 ];
 
 /** Case studies and showcase systems: last content change in projects.ts / showcase.ts. */
@@ -51,10 +51,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified,
   }));
 
-  const projectEntries = [...projects, ...showcaseProjects].map((project) => ({
-    url: `${siteUrl}/work/${project.slug}`,
-    lastModified: WORK_UPDATED[project.slug] ?? WORK_LAST_MODIFIED,
-  }));
+  const projectEntries = [
+    ...projects.map((project) => ({
+      url: `${siteUrl}/work/${project.slug}`,
+      lastModified: WORK_UPDATED[project.slug] ?? WORK_LAST_MODIFIED,
+    })),
+    // Showcase systems gained their "illustrative showcase" note in the 2027 update.
+    ...showcaseProjects.map((project) => ({ url: `${siteUrl}/work/${project.slug}`, lastModified: COMMERCIAL_2027 })),
+  ];
 
   return [...staticEntries, ...projectEntries];
 }

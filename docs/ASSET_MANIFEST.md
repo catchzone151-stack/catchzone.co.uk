@@ -277,6 +277,15 @@ what a real modelling pass would add on top of what code can already do.
   evaluation app would strengthen `/voice/business`. None were supplied, so
   none were fabricated; the pages use live UI and abstract waveform visuals.
 
+## ASSET-017 — 2027 commercial update (7 Dec 2026)
+
+- **No new raster assets were required or fabricated.**
+  - The AI & Business Automation illustrations, the CatchZone Connect launcher core and the service-page visuals are drawn in CSS and inline SVG with existing tokens.
+  - The official store badges (`StoreBadges`) were already in the repository and are reused unchanged.
+- **Renamed:** `public/team/maya-khan-*` became `public/team/natasha-*`. The artwork is unchanged and the team member is now named Natasha. The old URLs redirect with a 308 (`next.config.mjs`).
+- **Removed:** `public/team/chloe-avatar-{dark,light}.webp`, the generative "Chloe" assistant avatars. The Chloe team portrait and sculpture remain in use.
+- **Owner follow-up (not an asset):** the CSCS Google Play listing currently returns "Not found". See `docs/COMMERCIAL_2027.md` §11 and §17.
+
 ---
 
 ## Notes

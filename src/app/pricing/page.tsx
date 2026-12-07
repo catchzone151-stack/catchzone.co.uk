@@ -302,7 +302,7 @@ export default function PricingPage() {
             Simple stages, agreed in writing before work starts. We don’t take card payments online — every
             engagement starts with a written proposal and an invoice.
           </p>
-          <div className="mt-10 overflow-x-auto rounded-2xl border border-line bg-void">
+          <div className="mt-10 overflow-x-auto rounded-2xl border border-line bg-void" tabIndex={0} role="region" aria-labelledby="payment-title">
             <table className="w-full min-w-[560px] border-collapse text-left text-sm">
               <caption className="sr-only">Payment schedule by type of work</caption>
               <thead>

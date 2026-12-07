@@ -38,27 +38,30 @@ export default function SchoolHrOverviewPage() {
       </OverviewSection>
 
       <OverviewSection title="Licences">
-        <table className="w-full border-collapse text-left text-sm">
-          <caption className="sr-only">School HR licences</caption>
-          <thead>
-            <tr className="border-b border-line text-xs text-ink-faint">
-              <th scope="col" className="py-2 pr-4 font-medium">Licence</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Per employee / month</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Minimum a year</th>
-              <th scope="col" className="py-2 font-medium">Covers</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[essentials!, standard!].map((p) => (
-              <tr key={p.id} className="border-b border-line align-top">
-                <th scope="row" className="py-3 pr-4 font-semibold text-ink">{p.name}</th>
-                <td className="py-3 pr-4 text-ink">{formatGBP(SCHOOL_HR_PLANS[p.id].perEmployeeMonthly)}</td>
-                <td className="py-3 pr-4 text-ink">{formatGBP(SCHOOL_HR_PLANS[p.id].minimumAnnual)}</td>
-                <td className="py-3 text-ink-muted">{p.positioning}</td>
+        {/* Scrolls sideways on very narrow phones; prints in full. */}
+        <div className="overflow-x-auto print:overflow-visible" tabIndex={0} role="region" aria-label="School HR licences">
+          <table className="w-full min-w-[30rem] border-collapse text-left text-sm print:min-w-0">
+            <caption className="sr-only">School HR licences</caption>
+            <thead>
+              <tr className="border-b border-line text-xs text-ink-faint">
+                <th scope="col" className="py-2 pr-4 font-medium">Licence</th>
+                <th scope="col" className="py-2 pr-4 font-medium">Per employee / month</th>
+                <th scope="col" className="py-2 pr-4 font-medium">Minimum a year</th>
+                <th scope="col" className="py-2 font-medium">Covers</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {[essentials!, standard!].map((p) => (
+                <tr key={p.id} className="border-b border-line align-top">
+                  <th scope="row" className="py-3 pr-4 font-semibold text-ink">{p.name}</th>
+                  <td className="py-3 pr-4 text-ink">{formatGBP(SCHOOL_HR_PLANS[p.id].perEmployeeMonthly)}</td>
+                  <td className="py-3 pr-4 text-ink">{formatGBP(SCHOOL_HR_PLANS[p.id].minimumAnnual)}</td>
+                  <td className="py-3 text-ink-muted">{p.positioning}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p className="mt-3">
           Billed annually in advance by invoice. Basic onboarding from {formatGBP(SCHOOL_HR_ONBOARDING_FROM)}, invoiced
           separately. Standard adds: {standard!.features.join(" · ")}.

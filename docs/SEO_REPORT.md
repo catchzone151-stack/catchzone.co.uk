@@ -183,3 +183,25 @@ CatchZone", 142-character description, canonical), BreadcrumbList + FAQPage JSON
 five visible pricing questions (no `Offer`/price schema), sitemap entry, and internal links from
 the header, footer, Services price lines, the homepage ecosystem section and CatchZone Connect. Verified with
 `scripts/seo/audit.mjs`: 0 problems, no orphan pages.
+
+## 2027 commercial update (7 Dec 2026, branch `claude/catchzone-commercial-2027`)
+
+Compared against the live site (30 indexable pages) with the same inventory script; full
+detail in `docs/COMMERCIAL_2027.md` §12.
+
+- `robots.txt`, every existing title, canonical, `og:url`, robots meta, verification tag and
+  JSON-LD type: unchanged.
+- **Descriptions changed on 6 pages, to match the AI-led offer:** `/`, `/services`, `/services/web`, `/pricing`, `/school-hr` (now per-employee pricing) and `/work/rawdah-cycle` (free).
+- **H1s changed on 4 pages:** `/pricing`, `/school-hr`, `/services/web` and `/voice/business`.
+- **5 new indexable service pages**, each with a unique title and description, a self-canonical, Service + BreadcrumbList + FAQPage JSON-LD, sitemap entries, and links from the header Services menu, the mobile menu, the footer, `/services`, `/pricing` and the homepage:
+  - `/services/ai-automation`
+  - `/services/ai-assistants`
+  - `/services/ai-receptionists`
+  - `/services/digital-concierge`
+  - `/services/maintenance`
+- School HR `SoftwareApplication` offers use a per-employee-per-month
+  `UnitPriceSpecification`, with the minimum annual fee in the description.
+- The printable overviews `/school-hr/overview` and `/voice/overview` are `noindex, follow`.
+- **Sitemap:** 33 URLs. `lastmod` is moved only where page content changed.
+- `scripts/seo/audit.mjs`: **43 pages audited, 0 problems, no orphan pages**.
+- **After publication:** resubmit the sitemap and request indexing for the five new pages in Search Console.

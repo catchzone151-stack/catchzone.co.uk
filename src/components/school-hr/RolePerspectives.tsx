@@ -136,7 +136,7 @@ function Dashboard({ role }: { role: RoleId }) {
         <Stat k="Awaiting approval" v="3" />
         <Stat k="Batch" v="November" sub="Example" />
       </div>
-      <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+      <div className="overflow-x-auto rounded-xl border border-white/[0.08]" tabIndex={0} role="region" aria-label="Sample approved claims">
         <table className="w-full min-w-[420px] text-left text-[12.5px]">
           <caption className="sr-only">Sample approved claims ready for export</caption>
           <thead className="bg-white/[0.02] text-[10.5px] uppercase tracking-[0.1em] text-ink-faint">
