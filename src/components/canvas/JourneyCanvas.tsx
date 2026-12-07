@@ -1,19 +1,11 @@
 "use client";
 
-import { Suspense, memo, useRef } from "react";
+import { Suspense, memo, useEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import type { MotionValue } from "motion/react";
 import * as THREE from "three";
-import {
-  CAMERA_POS_KEYS,
-  CAMERA_TARGET_KEYS,
-  VIEW_OFFSET_KEYS,
-  compactFactor,
-  range,
-  trackNum,
-  trackVec,
-} from "@/lib/three/journeyTimeline";
+import { journeyView, range } from "@/lib/three/journeyTimeline";
 import {
   Floor,
   FloorLights,
@@ -28,63 +20,61 @@ import { journeyPalette } from "@/lib/three/journeyPalette";
 import { useSiteTheme } from "@/lib/theme/useSiteTheme";
 
 type Progress = MotionValue<number>;
+type PointerRef = React.MutableRefObject<{ x: number; y: number }>;
 
-function CameraRig({ progress, parallax }: { progress: Progress; parallax: boolean }) {
-  const { camera, size, pointer } = useThree();
+const DEG = Math.PI / 180;
+
+/**
+ * The camera follows the journey keys (journeyView) and adds a restrained,
+ * head-coupled "window" on desktop: the pointer moves the camera a few
+ * centimetres without turning it, and an off-axis frustum shift keeps the
+ * plane just behind the product fixed on screen. Like looking through a real
+ * window, whatever sits in front of that plane — the lifted components, the
+ * devices that come forward, the near arc of the orbit — slides against the
+ * pointer while the threshold frames and floor behind slide with it, which
+ * reads as depth in front of the screen rather than a flat parallax.
+ */
+function CameraRig({ progress, time, pointer }: { progress: Progress; time: Progress; pointer: PointerRef }) {
+  const { camera, size } = useThree();
   const pos = useRef(new THREE.Vector3());
   const target = useRef(new THREE.Vector3());
-  const dir = useRef(new THREE.Vector3());
   const look = useRef(new THREE.Vector2());
+  const basis = useRef({ f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), shift: new THREE.Vector3() });
 
   useFrame((_, delta) => {
     const p = progress.get();
-    trackVec(CAMERA_POS_KEYS, p, pos.current);
-    trackVec(CAMERA_TARGET_KEYS, p, target.current);
-
-    const aspect = size.width / size.height;
-    const phone = aspect < 0.6;
-    const opening = 1 - range(p, 0.04, 0.14);
-    // Portrait viewports narrow the horizontal FOV, so pull the camera back
-    // along its view direction (the payload also compacts — see
-    // compactFactor) to keep the composition inside the frame.
-    let pullBack = aspect < 1.1 ? 1 + (1.1 - aspect) * 1.3 : 1;
-    if (phone) pullBack *= 1 + opening * 0.14;
-    // Squarer landscape screens (4:3 tablets, small laptops) keep the caption
-    // column at a fixed width, so the payload eases back and further right.
-    const squareness = aspect >= 1 ? Math.min(1, Math.max(0, (1.6 - aspect) / 0.6)) : 0;
-    pullBack *= 1 + squareness * 0.2;
-    dir.current.subVectors(pos.current, target.current);
-    // Shallower side angles on portrait keep the plinth's silhouette narrow.
-    dir.current.x *= compactFactor(aspect);
-    dir.current.multiplyScalar(pullBack);
-    pos.current.copy(target.current).add(dir.current);
-
-    // Restrained pointer response: the camera leans a few centimetres.
-    const k = 1 - Math.exp(-2.4 * delta);
-    look.current.x += ((parallax ? pointer.x : 0) - look.current.x) * k;
-    look.current.y += ((parallax ? pointer.y : 0) - look.current.y) * k;
-    pos.current.x += look.current.x * 0.22;
-    pos.current.y += look.current.y * 0.12;
-
-    camera.position.copy(pos.current);
-    camera.lookAt(target.current);
-
-    // Off-axis framing: on wide screens the payload shifts right of the
-    // caption column; on portrait it lifts above the caption at the bottom.
-    const persp = camera as THREE.PerspectiveCamera;
     const w = size.width;
     const h = size.height;
-    const offset = trackNum(VIEW_OFFSET_KEYS, p);
-    if (aspect >= 1) {
-      persp.setViewOffset(w, h, -offset * (1 + squareness * 0.75) * w, 0, w, h);
-    } else {
-      // Opening: pull the orbit (which sits right of centre in world
-      // space) into frame above the headline. Stages: lift the payload
-      // above the caption band. Phones keep the headline low, so the orbit
-      // can rise; tablets centre the headline, so it stays nearer the middle.
-      const lift = 0.15 + opening * (phone ? 0.08 : 0.02);
-      persp.setViewOffset(w, h, opening * (phone ? 0.5 : 0.3) * w, lift * h, w, h);
-    }
+    const aspect = w / h;
+    const view = journeyView(p, aspect, time.get(), pos.current, target.current);
+
+    const k = 1 - Math.exp(-3 * Math.min(delta, 0.1));
+    look.current.x += (pointer.current.x - look.current.x) * k;
+    look.current.y += (pointer.current.y - look.current.y) * k;
+
+    const { f, r, u, shift } = basis.current;
+    f.subVectors(target.current, pos.current);
+    const distance = f.length();
+    f.divideScalar(distance);
+    r.crossVectors(f, camera.up).normalize();
+    u.crossVectors(r, f);
+    const sx = look.current.x * 0.34;
+    const sy = look.current.y * 0.2;
+    shift.copy(r).multiplyScalar(sx).addScaledVector(u, sy);
+
+    // Pure translation: the image plane stays parallel to the screen.
+    camera.position.copy(pos.current).add(shift);
+    camera.lookAt(target.current.x + shift.x, target.current.y + shift.y, target.current.z + shift.z);
+
+    const persp = camera as THREE.PerspectiveCamera;
+    if (persp.fov !== view.fov) persp.fov = view.fov;
+    // Zero-parallax plane a little behind the product (the screen surface).
+    const plane = distance * 1.12;
+    const ty = Math.tan((view.fov / 2) * DEG);
+    const tx = ty * aspect;
+    const windowX = (sx / (plane * tx)) * (w / 2);
+    const windowY = (sy / (plane * ty)) * (h / 2);
+    persp.setViewOffset(w, h, view.offsetX * w - windowX, view.offsetY * h + windowY, w, h);
   });
 
   return null;
@@ -123,14 +113,79 @@ const StudioEnvironment = memo(function StudioEnvironment({
   );
 });
 
-interface JourneyCanvasProps {
-  progress: Progress;
-  active: boolean;
-  quality: "high" | "balanced";
-  parallax: boolean;
+/** Hands the playback controller a way to request frames (the canvas renders on demand). */
+function FrameBridge({ setRenderer }: { setRenderer: (fn: (() => void) | null) => void }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    setRenderer(() => invalidate());
+    return () => setRenderer(null);
+  }, [invalidate, setRenderer]);
+  return null;
 }
 
-export default function JourneyCanvas({ progress, active, quality, parallax }: JourneyCanvasProps) {
+/**
+ * Mounted inside the Payload's Suspense boundary, so it runs once the screen
+ * textures have loaded. Uploads the textures and compiles every shader before
+ * playback starts, so the first seconds of the sequence don't stutter, then
+ * signals readiness.
+ */
+function SceneReady({ onReady }: { onReady: () => void }) {
+  const { gl, scene, camera, invalidate } = useThree();
+  useEffect(() => {
+    let cancelled = false;
+    const done = () => {
+      if (cancelled) return;
+      invalidate();
+      onReady();
+    };
+    const textures = new Set<THREE.Texture>();
+    scene.traverse((object) => {
+      const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (!material) return;
+      for (const m of Array.isArray(material) ? material : [material]) {
+        for (const value of Object.values(m)) if (value instanceof THREE.Texture) textures.add(value);
+        const uniforms = (m as THREE.ShaderMaterial).uniforms;
+        if (uniforms) for (const u of Object.values(uniforms)) if (u.value instanceof THREE.Texture) textures.add(u.value);
+      }
+    });
+    textures.forEach((t) => {
+      if (!(t instanceof THREE.CubeTexture) && !(t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture) {
+        gl.initTexture(t);
+      }
+    });
+    gl.compileAsync(scene, camera).then(done, done);
+    return () => {
+      cancelled = true;
+    };
+  }, [gl, scene, camera, invalidate, onReady]);
+  return null;
+}
+
+/**
+ * Requests a frame after a theme change has been applied (some materials
+ * update in effects), so the scene repaints even while playback is paused.
+ */
+function RepaintOn({ value }: { value: unknown }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    invalidate();
+  }, [value, invalidate]);
+  return null;
+}
+
+interface JourneyCanvasProps {
+  progress: Progress;
+  /** Playback clock (seconds): drives the opening and the idle motion. */
+  time: Progress;
+  /** Whether the hero is near the viewport and the tab is visible. */
+  visible: boolean;
+  quality: "high" | "balanced";
+  pointer: PointerRef;
+  onReady: () => void;
+  setRenderer: (fn: (() => void) | null) => void;
+}
+
+export default function JourneyCanvas({ progress, time, visible, quality, pointer, onReady, setRenderer }: JourneyCanvasProps) {
   // Same scene in both themes; only materials, lines, fog and lighting change.
   const palette = journeyPalette(useSiteTheme());
   return (
@@ -138,7 +193,9 @@ export default function JourneyCanvas({ progress, active, quality, parallax }: J
       camera={{ fov: 38, near: 0.1, far: 80, position: [0, 0.3, 8.6] }}
       dpr={quality === "high" ? [1, 1.75] : [1, 1.35]}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-      frameloop={active ? "always" : "never"}
+      // Frames are requested by the playback clock (and by resize / theme
+      // changes), so nothing renders while paused, finished-and-still, or off screen.
+      frameloop={visible ? "demand" : "never"}
       aria-hidden="true"
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => e.preventDefault());
@@ -152,19 +209,22 @@ export default function JourneyCanvas({ progress, active, quality, parallax }: J
 
       {/* keyed: the reflection map is rendered once, so rebuild it on theme change */}
       <StudioEnvironment key={palette.name} intensity={palette.envIntensity} backdrop={palette.envBackground} />
-      <CameraRig progress={progress} parallax={parallax} />
+      <FrameBridge setRenderer={setRenderer} />
+      <CameraRig progress={progress} time={time} pointer={pointer} />
       <Atmosphere progress={progress} />
 
       <Floor reflective={quality === "high"} palette={palette} />
       <FloorLights palette={palette} />
       <Gates progress={progress} palette={palette} />
-      <OpeningOrbit progress={progress} palette={palette} />
+      <OpeningOrbit progress={progress} time={time} palette={palette} />
       <GuideLine progress={progress} palette={palette} />
-      <GuideNode progress={progress} palette={palette} />
+      <GuideNode progress={progress} time={time} palette={palette} />
       <ShipLayer progress={progress} palette={palette} />
       <Suspense fallback={null}>
-        <Payload progress={progress} palette={palette} />
+        <Payload progress={progress} time={time} palette={palette} />
+        <SceneReady onReady={onReady} />
       </Suspense>
+      <RepaintOn value={palette} />
     </Canvas>
   );
 }

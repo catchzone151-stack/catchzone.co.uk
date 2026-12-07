@@ -2,13 +2,13 @@ import * as THREE from "three";
 import { beats } from "@/lib/three/journeyBeats";
 
 /**
- * Scroll timeline for the homepage IDEA → DESIGN → BUILD → SHIP journey.
+ * Timeline for the homepage IDEA → DESIGN → BUILD → SHIP journey.
  *
- * Everything in the scene is a pure function of one smoothed scroll
- * progress value `p` (0 → 1 across the pinned journey section), so
- * scrubbing backwards replays the build in reverse and nothing depends on
- * how fast or in what order the visitor scrolled. Idle motion (orbit drift,
- * hover) is layered on top with small, time-based offsets only.
+ * Everything in the scene is a pure function of one progress value `p`
+ * (0 → 1), which now comes from automatic, time-based playback (see
+ * journeyPlayback.ts) rather than the scroll position. Idle motion (orbit
+ * drift, hover) is layered on top with small offsets driven by the same
+ * playback clock, so pausing freezes it too.
  */
 
 export type Vec3 = [number, number, number];
@@ -98,6 +98,14 @@ export function fragmentsVisibleAt(p: number) {
   return ease.out(range(p, 0.075, 0.17));
 }
 
+/**
+ * IDEA: while still scattered, the fragments drift toward the viewer (each by
+ * its own `approach` distance, near ones furthest) before they organise.
+ */
+export function approachAt(p: number) {
+  return ease.inOut(range(p, 0.08, 0.22));
+}
+
 /* ------------------------------------------------------------------ */
 /* World layout                                                         */
 /* ------------------------------------------------------------------ */
@@ -139,6 +147,38 @@ export const SHIP_ORBIT = {
   rotation: [1.28, 0.1, 0.3] as Vec3,
 };
 
+/**
+ * SHIP: the light draws the orbit again, but it starts larger, higher and
+ * nearer the viewer, then tilts, contracts and settles around the product —
+ * sweeping through the foreground, in front of and then around the devices.
+ */
+export const SHIP_SWEEP = {
+  /** The light leaves the floor line for the orbit… */
+  join: [0.745, 0.775] as const,
+  /** …draws it… */
+  draw: [0.775, 0.875] as const,
+  /** …while the orbit settles from `from` into SHIP_ORBIT. */
+  settle: [0.775, 0.93] as const,
+  from: { scale: 1.36, offset: [0.6, 0.36, 0.7] as Vec3, rotation: [1.44, 0.3, 0.56] as Vec3 },
+  /** Angle (on the ring) where drawing starts. */
+  startAngle: 0.9,
+};
+
+/** Live transform of the SHIP orbit: scale, centre and rotation at progress `p`. */
+export function shipOrbitAt(p: number, center: THREE.Vector3, rotation: THREE.Euler) {
+  const k = ease.inOut(range(p, SHIP_SWEEP.settle[0], SHIP_SWEEP.settle[1]));
+  const { from } = SHIP_SWEEP;
+  const [cx, cy, cz] = SHIP_ORBIT.center;
+  center.set(cx + from.offset[0] * (1 - k), cy + from.offset[1] * (1 - k), cz + from.offset[2] * (1 - k));
+  const [rx, ry, rz] = SHIP_ORBIT.rotation;
+  rotation.set(
+    from.rotation[0] + (rx - from.rotation[0]) * k,
+    from.rotation[1] + (ry - from.rotation[1]) * k,
+    from.rotation[2] + (rz - from.rotation[2]) * k,
+  );
+  return from.scale + (1 - from.scale) * k;
+}
+
 export const CAMERA_KEYS: { p: number; pos: Vec3; target: Vec3 }[] = [
   { p: 0, pos: [0, 0.3, 8.6], target: [0.15, 0.25, 0] },
   { p: 0.06, pos: [0, 0.28, 7.8], target: [0.1, 0.2, -0.6] },
@@ -149,8 +189,8 @@ export const CAMERA_KEYS: { p: number; pos: Vec3; target: Vec3 }[] = [
   { p: 0.6, pos: [-2.5, 0.55, -21.6], target: [0.05, -0.25, -28] },
   { p: 0.71, pos: [-1.55, 0.4, -21.3], target: [0.05, -0.28, -28] },
   { p: 0.86, pos: [1.9, 2.3, -19.6], target: [0.05, -0.45, -28] },
-  { p: 0.95, pos: [0.3, 2.0, -19.9], target: [0, -0.4, -28] },
-  { p: 1, pos: [0.25, 1.95, -20.0], target: [0, -0.4, -28] },
+  // final hold: the ecosystem settles into a calm three-quarter view
+  { p: 1, pos: [1.2, 2.08, -19.75], target: [0.05, -0.42, -28] },
 ];
 
 export const CAMERA_POS_KEYS: [number, Vec3][] = CAMERA_KEYS.map((k) => [k.p, k.pos]);
@@ -158,16 +198,30 @@ export const CAMERA_TARGET_KEYS: [number, Vec3][] = CAMERA_KEYS.map((k) => [k.p,
 
 /**
  * Horizontal framing offset (fraction of the viewport): the payload sits
- * right of centre while a caption occupies the left column, and returns to
- * centre for the opening and the final hand-off.
+ * right of centre while a caption occupies the left column. The opening is
+ * centred; the final hold keeps the SHIP caption beside the ecosystem.
  */
 export const VIEW_OFFSET_KEYS: [number, number][] = [
   [0, 0],
   [0.06, 0],
   [0.17, 0.17],
-  [0.86, 0.17],
-  [0.95, 0],
-  [1, 0],
+  [1, 0.17],
+];
+
+/**
+ * Vertical field of view (degrees). BUILD widens it while the camera dollies
+ * in by the same amount (a restrained dolly-zoom): the product keeps its
+ * size, but perspective deepens, so the devices coming forward separate
+ * strongly from the background.
+ */
+export const BASE_FOV = 38;
+export const FOV_KEYS: [number, number][] = [
+  [0, BASE_FOV],
+  [0.6, BASE_FOV],
+  [0.67, 45],
+  [0.715, 45],
+  [0.8, BASE_FOV],
+  [1, BASE_FOV],
 ];
 
 /** Guide-line progress along the build path (0 → 1). */
@@ -179,10 +233,98 @@ export const GUIDE_KEYS: [number, number][] = [
   [0.4, 0.58],
   [0.52, 0.62],
   [0.6, 0.9],
-  [0.72, 0.95],
-  [0.8, 1],
+  [0.7, 0.95],
+  [0.755, 1],
   [1, 1],
 ];
+
+/* ------------------------------------------------------------------ */
+/* Camera                                                               */
+/* ------------------------------------------------------------------ */
+
+export interface JourneyView {
+  fov: number;
+  /** setViewOffset shift as a fraction of the viewport width / height. */
+  offsetX: number;
+  offsetY: number;
+}
+
+const _dir = new THREE.Vector3();
+const DEG = Math.PI / 180;
+
+/**
+ * Camera position, target, FOV and framing at progress `p` for a viewport
+ * aspect — shared by the camera rig and by anything placed relative to the
+ * camera, so both always agree. `time` (playback seconds) only adds the slow
+ * push-in of the opening, which the dolly into IDEA then absorbs.
+ */
+export function journeyView(p: number, aspect: number, time: number, pos: THREE.Vector3, target: THREE.Vector3): JourneyView {
+  trackVec(CAMERA_POS_KEYS, p, pos);
+  trackVec(CAMERA_TARGET_KEYS, p, target);
+  const fov = trackNum(FOV_KEYS, p);
+
+  const phone = aspect < 0.6;
+  const opening = 1 - range(p, 0.04, 0.14);
+  // Portrait viewports narrow the horizontal FOV, so pull the camera back
+  // along its view direction (the payload also compacts — see
+  // compactFactor) to keep the composition inside the frame.
+  let pullBack = aspect < 1.1 ? 1 + (1.1 - aspect) * 1.3 : 1;
+  if (phone) pullBack *= 1 + opening * 0.14;
+  // Squarer landscape screens (4:3 tablets, small laptops) keep the caption
+  // column at a fixed width, so the payload eases back and further right.
+  const squareness = aspect >= 1 ? Math.min(1, Math.max(0, (1.6 - aspect) / 0.6)) : 0;
+  pullBack *= 1 + squareness * 0.2;
+  // Dolly-zoom: a wider lens moves closer so the subject keeps its size.
+  pullBack *= Math.tan((BASE_FOV / 2) * DEG) / Math.tan((fov / 2) * DEG);
+  // Opening: a slow push toward the orbit while the headline holds.
+  pullBack *= 1 - 0.035 * ease.sine(clamp01(time / 3)) * opening;
+
+  _dir.subVectors(pos, target);
+  // Shallower side angles on portrait keep the plinth's silhouette narrow.
+  _dir.x *= compactFactor(aspect);
+  _dir.multiplyScalar(pullBack);
+  pos.copy(target).add(_dir);
+
+  // Off-axis framing: on wide screens the payload shifts right of the
+  // caption column; on portrait it lifts above the caption at the bottom.
+  const offset = trackNum(VIEW_OFFSET_KEYS, p);
+  if (aspect >= 1) return { fov, offsetX: -offset * (1 + squareness * 0.75), offsetY: 0 };
+  // Opening: pull the orbit (which sits right of centre in world space) into
+  // frame above the headline. Stages: lift the payload above the caption
+  // band. Phones keep the headline low, so the orbit can rise; tablets
+  // centre the headline, so it stays nearer the middle.
+  const lift = 0.15 + opening * (phone ? 0.08 : 0.02);
+  return { fov, offsetX: opening * (phone ? 0.5 : 0.3), offsetY: lift };
+}
+
+const _vp = new THREE.Vector3();
+const _vt = new THREE.Vector3();
+const _f = new THREE.Vector3();
+const _r = new THREE.Vector3();
+const _u = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Camera-relative placement: the world point that appears at viewport
+ * position `ndc` (−1…1, y up) at `dist` × the camera-to-target distance, for
+ * the camera at progress `p`. Used for the BUILD foreground moment, so the
+ * devices come toward the viewer into a composed spot on every screen shape.
+ */
+export function viewPoint(p: number, aspect: number, ndc: [number, number], dist: number, out: THREE.Vector3, eye?: THREE.Vector3) {
+  const view = journeyView(p, aspect, 99, _vp, _vt);
+  const d = _vp.distanceTo(_vt) * dist;
+  _f.subVectors(_vt, _vp).normalize();
+  _r.crossVectors(_f, UP).normalize();
+  _u.crossVectors(_r, _f);
+  const ty = Math.tan((view.fov / 2) * DEG);
+  const tx = ty * aspect;
+  // setViewOffset(x, y) shifts the visible window inside the full frame.
+  const ux = ndc[0] + 2 * view.offsetX;
+  const uy = ndc[1] - 2 * view.offsetY;
+  out.copy(_vp).addScaledVector(_f, d).addScaledVector(_r, ux * tx * d).addScaledVector(_u, uy * ty * d);
+  if (eye) eye.copy(_vp);
+  return out;
+}
 
 export const GUIDE_PATH: Vec3[] = [
   [0, 0, 0], // replaced at runtime by the opening orbit's departure point
@@ -219,6 +361,8 @@ export interface ScreenSpec {
   radius: number;
   /** Delay inside each stage interval so the three never move as one. */
   stagger: number;
+  /** IDEA: how far the scattered sketch drifts toward the viewer. */
+  approach: number;
   /** S0 scattered → S1 organised → S2 designed → S3 built → S4 shipped. */
   poses: [Pose, Pose, Pose, Pose, Pose];
 }
@@ -230,6 +374,7 @@ export const SCREENS: ScreenSpec[] = [
     size: [1.68, 1.109],
     radius: 0.028,
     stagger: 0.08,
+    approach: 0.45,
     poses: [
       { pos: [0.55, 0.6, -1.3], rot: [0.16, -0.48, 0.1] },
       { pos: [0.38, 0.11, 0], rot: [0, 0, 0] },
@@ -244,6 +389,7 @@ export const SCREENS: ScreenSpec[] = [
     size: [1.3, 0.862],
     radius: 0.045,
     stagger: 0.0,
+    approach: 0.7,
     poses: [
       { pos: [-1.85, -0.5, 0.35], rot: [-0.22, 0.62, -0.16] },
       { pos: [-1.34, -0.02, 0], rot: [0, 0, 0] },
@@ -258,6 +404,7 @@ export const SCREENS: ScreenSpec[] = [
     size: [0.5, 1.027],
     radius: 0.06,
     stagger: 0.16,
+    approach: 1.1,
     poses: [
       { pos: [2.05, -0.38, 0.55], rot: [0.12, -0.72, 0.26] },
       { pos: [1.74, 0.06, 0], rot: [0, 0, 0] },
@@ -279,8 +426,16 @@ export interface ComponentSpec {
   rect: [number, number, number, number];
   /** S0 scattered offset relative to the parent's S0 pose. */
   scatter: Pose;
-  /** S2 lifted offset (exploded view) relative to the seated position. */
+  /** IDEA: how far the scattered fragment drifts toward the viewer. */
+  approach: number;
+  /**
+   * S2 lifted offset (exploded view) relative to the seated position, along
+   * the parent screen's own axes — z is straight out of the screen. Depths
+   * are staggered so the pieces hang in clearly different planes.
+   */
   lift: Vec3;
+  /** S2 tilt: the piece peels forward off its screen rather than scaling up. */
+  tilt: Vec3;
   stagger: number;
 }
 
@@ -288,43 +443,55 @@ export const COMPONENTS: ComponentSpec[] = [
   {
     screen: "desktop",
     rect: [0.25, 0.22, 0.6, 0.515],
-    scatter: { pos: [-0.9, 1.0, 0.9], rot: [0.3, 0.4, -0.2] },
-    lift: [-0.08, 0.06, 0.34],
+    scatter: { pos: [-0.9, 1.0, 1.2], rot: [0.3, 0.4, -0.2] },
+    approach: 0.7,
+    lift: [-0.12, 0.1, 0.62],
+    tilt: [-0.08, 0.12, 0],
     stagger: 0.1,
   },
   {
     screen: "desktop",
     rect: [0.625, 0.545, 0.985, 0.975],
-    scatter: { pos: [1.3, -1.25, 0.7], rot: [-0.25, -0.5, 0.18] },
-    lift: [0.1, -0.05, 0.42],
+    scatter: { pos: [1.3, -1.25, 2.3], rot: [-0.25, -0.5, 0.18] },
+    approach: 1.3,
+    lift: [0.18, -0.1, 1.08],
+    tilt: [0.07, -0.16, 0],
     stagger: 0.2,
   },
   {
     screen: "tablet",
     rect: [0.625, 0.205, 0.985, 0.565],
-    scatter: { pos: [0.6, 1.25, 0.6], rot: [0.35, -0.3, 0.2] },
-    lift: [0.06, 0.05, 0.3],
+    scatter: { pos: [0.6, 1.25, 1.5], rot: [0.35, -0.3, 0.2] },
+    approach: 0.9,
+    lift: [0.1, 0.1, 0.9],
+    tilt: [-0.07, -0.14, 0],
     stagger: 0.05,
   },
   {
     screen: "tablet",
     rect: [0.255, 0.685, 0.6, 0.995],
-    scatter: { pos: [-0.75, -1.05, 0.5], rot: [-0.3, 0.45, -0.15] },
-    lift: [-0.05, -0.04, 0.36],
+    scatter: { pos: [-0.75, -1.05, 0.8], rot: [-0.3, 0.45, -0.15] },
+    approach: 0.6,
+    lift: [-0.1, -0.1, 0.5],
+    tilt: [0.08, 0.12, 0],
     stagger: 0.15,
   },
   {
     screen: "phone",
     rect: [0.04, 0.37, 0.96, 0.52],
-    scatter: { pos: [-0.5, 1.05, 0.8], rot: [0.25, 0.6, 0.3] },
-    lift: [-0.04, 0.02, 0.3],
+    scatter: { pos: [-0.5, 1.05, 2.6], rot: [0.25, 0.6, 0.3] },
+    approach: 1.2,
+    lift: [-0.1, 0.06, 0.82],
+    tilt: [-0.05, 0.18, 0],
     stagger: 0.12,
   },
   {
     screen: "phone",
     rect: [0.04, 0.535, 0.96, 0.85],
-    scatter: { pos: [0.55, -1.15, 0.45], rot: [-0.2, -0.4, -0.25] },
-    lift: [0.05, -0.03, 0.22],
+    scatter: { pos: [0.55, -1.15, 0.9], rot: [-0.2, -0.4, -0.25] },
+    approach: 0.6,
+    lift: [0.1, -0.08, 0.46],
+    tilt: [0.06, -0.12, 0],
     stagger: 0.22,
   },
 ];
@@ -333,6 +500,7 @@ export const COMPONENTS: ComponentSpec[] = [
 export const MAP_SPEC = {
   size: [1.7, 0.62] as [number, number],
   stagger: 0.04,
+  approach: 1.2,
   poses: [
     { pos: [-0.6, 1.45, -0.9], rot: [0.25, 0.35, -0.12] },
     { pos: [0.2, 1.08, 0], rot: [0, 0, 0] },
@@ -348,6 +516,57 @@ export const MAP_SPEC = {
  */
 export function compactFactor(aspect: number) {
   return aspect >= 1 ? 1 : Math.max(0.6, 0.35 + 0.65 * aspect);
+}
+
+/* ------------------------------------------------------------------ */
+/* BUILD: the foreground moment                                         */
+/* ------------------------------------------------------------------ */
+
+export interface Placement {
+  /** Where the device lands on screen (viewport NDC, y up). */
+  ndc: [number, number];
+  /** Distance from the camera, as a fraction of the camera-to-product distance. */
+  dist: number;
+  /** Extra pitch / yaw / roll on top of facing the viewer, so edges and thickness show. */
+  turn: Vec3;
+}
+
+/**
+ * As the tablet and phone are built they leave the platform and travel toward
+ * the viewer — the phone furthest — while the display stays back on its
+ * stand as the depth reference (with the threshold frame behind it). They
+ * return to their docks as SHIP begins. Placements are camera-relative, so
+ * the composition holds on every screen shape and never covers the caption
+ * column (wide) or the caption band (tall).
+ */
+export const FOREGROUND: Partial<Record<ScreenId, { delay: number; wide: Placement; tall: Placement }>> = {
+  tablet: {
+    delay: 0,
+    wide: { ndc: [0.02, -0.26], dist: 0.66, turn: [-0.05, 0.24, 0.02] },
+    tall: { ndc: [-0.34, 0.3], dist: 0.66, turn: [-0.04, 0.26, 0.02] },
+  },
+  phone: {
+    delay: 0.014,
+    wide: { ndc: [0.56, -0.06], dist: 0.5, turn: [-0.03, -0.3, 0.05] },
+    tall: { ndc: [0.38, 0.2], dist: 0.5, turn: [-0.03, -0.28, 0.05] },
+  },
+};
+
+/** How far each device has travelled toward the viewer (0 on the platform, 1 in the foreground). */
+export const FOREGROUND_KEYS: [number, number][] = [
+  [0, 0],
+  [0.6, 0],
+  [0.675, 1],
+  [0.712, 1],
+  [0.79, 0],
+  [1, 0],
+];
+
+/** The camera these placements are composed for (mid-way through the held foreground pose). */
+export const FOREGROUND_REF_P = 0.695;
+
+export function foregroundAt(p: number, delay = 0) {
+  return trackNum(FOREGROUND_KEYS, p - delay, ease.inOut);
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   motion,
   useInView,
   useMotionValueEvent,
-  useScroll,
-  useSpring,
   useTransform,
   type MotionValue,
 } from "motion/react";
@@ -17,6 +15,7 @@ import { useDocumentVisible } from "@/hooks/useDocumentVisible";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { MagneticLink } from "@/components/ui/MagneticLink";
 import { beats } from "@/lib/three/journeyBeats";
+import { useJourneyPlayback, type JourneyPlayback } from "@/components/sections/useJourneyPlayback";
 
 const JourneyCanvas = dynamic(() => import("@/components/canvas/JourneyCanvas"), {
   ssr: false,
@@ -60,7 +59,30 @@ const STAGES: Stage[] = [
   },
 ];
 
-function HeroCopy() {
+/** The original primary calls to action. */
+function HeroActions() {
+  return (
+    <>
+      <MagneticLink
+        href="/start-a-project"
+        className="rounded-full bg-ink px-7 py-3.5 text-sm font-semibold text-void transition-colors hover:bg-accent-cyan"
+      >
+        Start a Project
+      </MagneticLink>
+      <Link
+        href="/services"
+        className="group flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent-cyan"
+      >
+        Explore Capabilities
+        <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+          →
+        </span>
+      </Link>
+    </>
+  );
+}
+
+function HeroCopy({ actionsInert = false }: { actionsInert?: boolean }) {
   return (
     <>
       <p className="mono text-xs uppercase tracking-[0.3em] text-accent-cyan">
@@ -74,22 +96,8 @@ function HeroCopy() {
           Apps. Web platforms. Business systems. Complete digital ecosystems —
           designed and engineered as one connected build.
         </p>
-        <div className="flex flex-wrap items-center gap-4">
-          <MagneticLink
-            href="/start-a-project"
-            className="rounded-full bg-ink px-7 py-3.5 text-sm font-semibold text-void transition-colors hover:bg-accent-cyan"
-          >
-            Start a Project
-          </MagneticLink>
-          <Link
-            href="/services"
-            className="group flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent-cyan"
-          >
-            Explore Capabilities
-            <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
-              →
-            </span>
-          </Link>
+        <div className="flex flex-wrap items-center gap-4" inert={actionsInert || undefined}>
+          <HeroActions />
         </div>
       </div>
     </>
@@ -106,15 +114,44 @@ function StageLabel({ index, label }: { index: number; label: string }) {
   );
 }
 
+/**
+ * True while an animated layer is visible enough to interact with. Changes
+ * only when the threshold is crossed, so it never re-renders per frame.
+ * Hidden layers stay in the accessibility tree (the copy is real content);
+ * only their links leave the tab order and stop taking pointer events.
+ */
+function useShown(opacity: MotionValue<number>, threshold = 0.02) {
+  const [shown, setShown] = useState(() => opacity.get() >= threshold);
+  useMotionValueEvent(opacity, "change", (o) => {
+    const next = o >= threshold;
+    setShown((prev) => (prev === next ? prev : next));
+  });
+  return shown;
+}
+
 function StageCaption({ stage, index, progress }: { stage: Stage; index: number; progress: MotionValue<number> }) {
   const [a, b, c, d] = stage.beat;
   const opacity = useTransform(progress, [a, b, c, d], [0, 1, 1, 0]);
   const y = useTransform(progress, [a, b, c, d], [30, 0, 0, -30]);
-  const visibility = useTransform(opacity, (o) => (o < 0.02 ? "hidden" : "visible"));
+  const shown = useShown(opacity);
+  const isFinal = index === STAGES.length - 1;
+  // The held SHIP caption is joined by the original calls to action.
+  const actionsOpacity = useTransform(progress, [beats.final[0], beats.final[1]], [0, 1]);
+  const actionsY = useTransform(progress, [beats.final[0], beats.final[1]], [14, 0]);
+  const actionsShown = useShown(actionsOpacity, 0.5);
 
   return (
-    <div className="absolute inset-x-0 bottom-0 pb-10 sm:pb-14 md:landscape:bottom-auto md:landscape:top-1/2 md:landscape:-translate-y-1/2 md:landscape:pb-0">
-      <motion.div className="shell" style={{ opacity, y, visibility }}>
+    <div
+      // On phones the final caption sits a little higher, so its calls to
+      // action clear the assistant launcher in the bottom-right corner.
+      className={`pointer-events-none absolute inset-x-0 bottom-0 ${isFinal ? "pb-20" : "pb-10"} sm:pb-14 md:landscape:bottom-auto md:landscape:top-1/2 md:landscape:-translate-y-1/2 md:landscape:pb-0`}
+    >
+      <motion.div
+        className="shell"
+        style={{ opacity, y }}
+        data-journey-stage={stage.label.toLowerCase()}
+        data-shown={shown ? "true" : "false"}
+      >
         <div className="max-w-sm md:max-w-md md:landscape:max-w-[21rem] xl:landscape:max-w-md">
           <StageLabel index={index} label={stage.label} />
           <h2 className="mt-5 font-display text-3xl font-bold leading-[1.05] text-ink md:text-4xl xl:text-5xl">
@@ -124,11 +161,22 @@ function StageCaption({ stage, index, progress }: { stage: Stage; index: number;
           {stage.link && (
             <Link
               href={stage.link.href}
-              className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent-cyan"
+              inert={!shown || undefined}
+              className={`mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent-cyan ${shown ? "pointer-events-auto" : ""}`}
             >
               {stage.link.label}
               <span aria-hidden="true">→</span>
             </Link>
+          )}
+          {isFinal && (
+            <motion.div
+              className={`mt-7 flex flex-wrap items-center gap-4 ${actionsShown ? "pointer-events-auto" : ""}`}
+              style={{ opacity: actionsOpacity, y: actionsY }}
+              inert={!actionsShown || undefined}
+              data-journey-actions=""
+            >
+              <HeroActions />
+            </motion.div>
           )}
         </div>
       </motion.div>
@@ -136,9 +184,74 @@ function StageCaption({ stage, index, progress }: { stage: Stage; index: number;
   );
 }
 
-function StageRail({ progress }: { progress: MotionValue<number> }) {
+function PauseIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3" fill="currentColor">
+      <rect x="2.25" y="1.5" width="2.5" height="9" rx="0.6" />
+      <rect x="7.25" y="1.5" width="2.5" height="9" rx="0.6" />
+    </svg>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3" fill="currentColor">
+      <path d="M3 1.6v8.8a.6.6 0 0 0 .9.52l7.3-4.4a.6.6 0 0 0 0-1.04L3.9 1.08A.6.6 0 0 0 3 1.6Z" />
+    </svg>
+  );
+}
+
+function ReplayIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.2 6a3.8 3.8 0 1 0 1.15-2.72" />
+      <path d="M2 1.6v2.3h2.3" />
+    </svg>
+  );
+}
+
+/**
+ * Discreet playback controls. Wide landscape screens show them as quiet mono
+ * text beside the stage rail; other layouts get two small round buttons in
+ * the style of the header's menu button. Only one set is ever displayed.
+ */
+function PlaybackControls({ playback, variant }: { playback: JourneyPlayback; variant: "rail" | "compact" }) {
+  const { status, toggle, replay } = playback;
+  const paused = status === "paused";
+  const toggleLabel = paused ? "Play animation" : "Pause animation";
+
+  if (variant === "rail") {
+    const text = "mono flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-ink-faint transition-colors hover:text-ink focus-visible:text-ink";
+    return (
+      <div className="pointer-events-auto flex items-center gap-6">
+        <button type="button" onClick={toggle} aria-label={toggleLabel} data-journey-control="toggle" className={text}>
+          {paused ? <PlayIcon /> : <PauseIcon />}
+          <span aria-hidden="true">{paused ? "Play" : "Pause"}</span>
+        </button>
+        <button type="button" onClick={replay} aria-label="Replay animation" data-journey-control="replay" className={text}>
+          <ReplayIcon />
+          <span aria-hidden="true">Replay</span>
+        </button>
+      </div>
+    );
+  }
+
+  const round = "flex h-10 w-10 items-center justify-center rounded-full border border-ink/20 bg-white/[0.02] text-ink-muted backdrop-blur-sm transition-colors hover:text-ink";
+  return (
+    <div className="pointer-events-auto flex items-center gap-2">
+      <button type="button" onClick={toggle} aria-label={toggleLabel} title={paused ? "Play" : "Pause"} data-journey-control="toggle" className={round}>
+        {paused ? <PlayIcon /> : <PauseIcon />}
+      </button>
+      <button type="button" onClick={replay} aria-label="Replay animation" title="Replay" data-journey-control="replay" className={round}>
+        <ReplayIcon />
+      </button>
+    </div>
+  );
+}
+
+function StageRail({ progress, playback }: { progress: MotionValue<number>; playback: JourneyPlayback }) {
   const [active, setActive] = useState(-1);
-  const opacity = useTransform(progress, [0.11, 0.16, 0.9, 0.95], [0, 1, 1, 0]);
+  const opacity = useTransform(progress, [0.11, 0.16], [0, 1]);
   const fill = useTransform(progress, [0.15, 0.9], [0, 1]);
 
   useMotionValueEvent(progress, "change", (v) => {
@@ -147,13 +260,11 @@ function StageRail({ progress }: { progress: MotionValue<number> }) {
   });
 
   return (
-    <motion.div
-      className="pointer-events-none absolute inset-x-0 bottom-8 hidden md:landscape:block [@media(max-height:560px)]:!hidden"
-      style={{ opacity }}
-      aria-hidden="true"
-    >
-      <div className="shell">
-        <div className="inline-flex flex-col gap-3">
+    <div className="pointer-events-none absolute inset-x-0 bottom-8 hidden md:landscape:block [@media(max-height:560px)]:!hidden">
+      <div className="shell flex items-start gap-10">
+        {/* First, so the controls sit under the copy column from the very first second. */}
+        {playback.status !== "waiting" && <PlaybackControls playback={playback} variant="rail" />}
+        <motion.div className="inline-flex flex-col gap-3" style={{ opacity }} aria-hidden="true">
           <div className="flex gap-9">
             {STAGES.map((s, i) => (
               <span
@@ -169,9 +280,9 @@ function StageRail({ progress }: { progress: MotionValue<number> }) {
           <div className="relative h-px w-full bg-white/10">
             <motion.span className="absolute inset-0 origin-left bg-accent-cyan/70" style={{ scaleX: fill }} />
           </div>
-        </div>
+        </motion.div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -217,136 +328,180 @@ function StaticJourney({ sectionRef }: { sectionRef: React.Ref<HTMLElement> }) {
   );
 }
 
+/** If WebGL cannot start (or the scene chunk fails to load), fall back to the static journey. */
+class CanvasBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 /**
- * The homepage opening: one continuous, scroll-driven scene in which an
- * idea is designed, built and shipped — IDEA → DESIGN → BUILD → SHIP —
- * before the page settles into CatchZone's work. The WebGL stage is pinned
- * while semantic DOM carries every heading, caption and link.
+ * The homepage opening: one continuous scene in which an idea is designed,
+ * built and shipped — IDEA → DESIGN → BUILD → SHIP. It plays by itself inside
+ * the first viewport (no scrolling needed, the page never moves) and holds on
+ * the finished ecosystem; the visitor can pause, resume or replay it and
+ * scroll on at any moment. Semantic DOM carries every heading, caption and
+ * link; the WebGL stage is decorative and lazy-loaded.
  */
 export function CinematicJourney() {
   const { tier } = useIntro();
   const documentVisible = useDocumentVisible();
   const finePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
   const [mounted, setMounted] = useState(false);
+  const [failed, setFailed] = useState(false);
   const containerRef = useRef<HTMLElement>(null);
-  const inView = useInView(containerRef, { margin: "120px 0px 120px 0px" });
+  // Render while any part of the hero is near the viewport; play while a
+  // good part of it is actually on screen.
+  const nearView = useInView(containerRef, { margin: "120px 0px 120px 0px" });
+  const onScreen = useInView(containerRef, { amount: 0.35 });
+  const pointer = useRef({ x: 0, y: 0 });
 
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"],
-  });
-  // One smoothed timeline shared by the WebGL scene and the DOM captions,
-  // so wheel steps glide instead of snapping between states.
-  const progress = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 30,
-    mass: 0.5,
-    restDelta: 0.0002,
-  });
+  const animated = mounted && tier !== "safe" && !failed;
+  const playback = useJourneyPlayback({ enabled: animated, active: onScreen && documentVisible });
+  const { progress } = playback;
 
   const heroOpacity = useTransform(progress, [beats.heroOut[0], beats.heroOut[1]], [1, 0]);
   const heroY = useTransform(progress, [beats.heroOut[0], beats.heroOut[1]], [0, -48]);
-  const heroVisibility = useTransform(heroOpacity, (o) => (o < 0.02 ? "hidden" : "visible"));
+  const heroShown = useShown(heroOpacity);
   const cueOpacity = useTransform(progress, [0, 0.025], [1, 0]);
-  const scrimOpacity = useTransform(progress, [0.12, 0.17, 0.9, 0.95], [0, 1, 1, 0]);
-  const handoff = useTransform(progress, [0.9, 1], [0, 1]);
+  const scrimOpacity = useTransform(progress, [0.12, 0.17], [0, 1]);
 
   useEffect(() => setMounted(true), []);
 
-  if (mounted && tier === "safe") return <StaticJourney sectionRef={containerRef} />;
+  // Restrained pointer depth (desktop only): the camera behaves like a head
+  // looking through a window, so it tracks the pointer across the viewport.
+  useEffect(() => {
+    if (!finePointer) {
+      pointer.current.x = 0;
+      pointer.current.y = 0;
+      return;
+    }
+    const move = (e: PointerEvent) => {
+      pointer.current.x = Math.max(-1, Math.min(1, (e.clientX / window.innerWidth) * 2 - 1));
+      pointer.current.y = Math.max(-1, Math.min(1, 1 - (e.clientY / window.innerHeight) * 2));
+    };
+    const leave = (e: MouseEvent) => {
+      if (e.relatedTarget) return;
+      pointer.current.x = 0;
+      pointer.current.y = 0;
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("mouseout", leave);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("mouseout", leave);
+    };
+  }, [finePointer]);
 
-  const showCanvas = mounted;
+  if (mounted && (tier === "safe" || failed)) return <StaticJourney sectionRef={containerRef} />;
 
   return (
     <section
       ref={containerRef}
       id="hero"
       aria-label="From idea to working software"
-      className="relative h-[380vh] bg-void sm:h-[440vh] lg:h-[520vh]"
+      data-journey={playback.status}
+      className="relative h-[100svh] overflow-hidden bg-void"
     >
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(50% 45% at 72% 38%, rgba(94,234,212,0.07), transparent 65%), rgb(var(--void-rgb))",
-          }}
-          aria-hidden="true"
-        />
-        {showCanvas && (
-          <div className="absolute inset-0">
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(50% 45% at 72% 38%, rgba(94,234,212,0.07), transparent 65%), rgb(var(--void-rgb))",
+        }}
+        aria-hidden="true"
+      />
+      {animated && (
+        <div className="absolute inset-0">
+          <CanvasBoundary onError={() => setFailed(true)}>
             <JourneyCanvas
               progress={progress}
-              active={inView && documentVisible}
+              time={playback.time}
+              visible={nearView && documentVisible}
               quality={tier === "high" ? "high" : "balanced"}
-              parallax={finePointer}
+              pointer={pointer}
+              onReady={playback.markReady}
+              setRenderer={playback.setRenderer}
             />
+          </CanvasBoundary>
+        </div>
+      )}
+
+      {/* legibility: left column on desktop, lower band on mobile */}
+      <motion.div
+        className="pointer-events-none absolute inset-0 hidden md:landscape:block"
+        style={{
+          opacity: scrimOpacity,
+          background: "linear-gradient(90deg, rgb(var(--void-rgb) / 0.82) 0%, rgb(var(--void-rgb) / 0.5) 26%, rgb(var(--void-rgb) / 0) 50%)",
+        }}
+        aria-hidden="true"
+      />
+      <motion.div
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] md:landscape:hidden"
+        style={{
+          opacity: scrimOpacity,
+          background: "linear-gradient(0deg, rgb(var(--void-rgb) / 0.94) 0%, rgb(var(--void-rgb) / 0.7) 45%, rgb(var(--void-rgb) / 0) 100%)",
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(0deg, rgb(var(--void-rgb) / 0.85) 0%, rgb(var(--void-rgb) / 0) 32%), linear-gradient(100deg, rgb(var(--void-rgb) / 0.55) 0%, rgb(var(--void-rgb) / 0) 45%)",
+        }}
+        aria-hidden="true"
+      />
+
+      <motion.div
+        className={`absolute inset-0 flex flex-col justify-end pb-24 pt-32 sm:justify-center sm:pb-0 [@media(max-height:500px)]:pt-16 ${heroShown ? "" : "pointer-events-none"}`}
+        style={{ opacity: heroOpacity, y: heroY }}
+      >
+        <div className="shell relative z-10">
+          <HeroCopy actionsInert={!heroShown} />
+        </div>
+      </motion.div>
+
+      <motion.div
+        className="pointer-events-none absolute inset-x-0 bottom-7 hidden justify-center sm:flex [@media(max-height:820px)]:hidden"
+        style={{ opacity: cueOpacity }}
+        aria-hidden="true"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <span className="mono text-[11px] uppercase tracking-[0.3em] text-ink-faint">
+            Idea · Design · Build · Ship
+          </span>
+          <span className="scroll-cue block h-9 w-px bg-gradient-to-b from-accent-cyan/70 to-transparent" />
+        </div>
+      </motion.div>
+
+      {STAGES.map((stage, i) => (
+        <StageCaption key={stage.label} stage={stage} index={i} progress={progress} />
+      ))}
+
+      <StageRail progress={progress} playback={playback} />
+
+      {playback.status !== "waiting" && (
+        <div className="pointer-events-none absolute right-0 top-24 flex md:landscape:hidden [@media(max-height:560px)]:!flex [@media(max-height:560px)]:top-[5.5rem]">
+          <div className="pr-[var(--shell-pad)]">
+            <PlaybackControls playback={playback} variant="compact" />
           </div>
-        )}
+        </div>
+      )}
 
-        {/* legibility: left column on desktop, lower band on mobile */}
-        <motion.div
-          className="pointer-events-none absolute inset-0 hidden md:landscape:block"
-          style={{
-            opacity: scrimOpacity,
-            background: "linear-gradient(90deg, rgb(var(--void-rgb) / 0.82) 0%, rgb(var(--void-rgb) / 0.5) 26%, rgb(var(--void-rgb) / 0) 50%)",
-          }}
-          aria-hidden="true"
-        />
-        <motion.div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] md:landscape:hidden"
-          style={{
-            opacity: scrimOpacity,
-            background: "linear-gradient(0deg, rgb(var(--void-rgb) / 0.94) 0%, rgb(var(--void-rgb) / 0.7) 45%, rgb(var(--void-rgb) / 0) 100%)",
-          }}
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(0deg, rgb(var(--void-rgb) / 0.85) 0%, rgb(var(--void-rgb) / 0) 32%), linear-gradient(100deg, rgb(var(--void-rgb) / 0.55) 0%, rgb(var(--void-rgb) / 0) 45%)",
-          }}
-          aria-hidden="true"
-        />
-
-        <motion.div
-          className="absolute inset-0 flex flex-col justify-end pb-24 pt-32 sm:justify-center sm:pb-0 [@media(max-height:500px)]:pt-16"
-          style={{ opacity: heroOpacity, y: heroY, visibility: heroVisibility }}
-        >
-          <div className="shell relative z-10">
-            <HeroCopy />
-          </div>
-        </motion.div>
-
-        <motion.div
-          className="pointer-events-none absolute inset-x-0 bottom-7 hidden justify-center sm:flex [@media(max-height:820px)]:hidden"
-          style={{ opacity: cueOpacity }}
-          aria-hidden="true"
-        >
-          <div className="flex flex-col items-center gap-3">
-            <span className="mono text-[11px] uppercase tracking-[0.3em] text-ink-faint">
-              Idea · Design · Build · Ship
-            </span>
-            <span className="scroll-cue block h-9 w-px bg-gradient-to-b from-accent-cyan/70 to-transparent" />
-          </div>
-        </motion.div>
-
-        {STAGES.map((stage, i) => (
-          <StageCaption key={stage.label} stage={stage} index={i} progress={progress} />
-        ))}
-
-        <StageRail progress={progress} />
-
-        <motion.div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2"
-          style={{
-            opacity: handoff,
-            background: "linear-gradient(0deg, rgb(var(--void-rgb)) 0%, rgb(var(--void-rgb) / 0.6) 45%, rgb(var(--void-rgb) / 0) 100%)",
-          }}
-          aria-hidden="true"
-        />
-      </div>
+      {/* brief cross-fade when the sequence is replayed */}
+      <motion.div
+        className="pointer-events-none absolute inset-0 bg-void"
+        style={{ opacity: playback.curtain }}
+        aria-hidden="true"
+      />
     </section>
   );
 }

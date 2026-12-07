@@ -9,6 +9,8 @@ import {
   ANCHOR_KEYS,
   COMPONENTS,
   FLOOR_Y,
+  FOREGROUND,
+  FOREGROUND_REF_P,
   GATE_Z,
   GUIDE_KEYS,
   GUIDE_PATH,
@@ -16,26 +18,34 @@ import {
   OPENING_ORBIT,
   SCREENS,
   SHIP_ORBIT,
+  SHIP_SWEEP,
   applyPose,
+  approachAt,
   clamp01,
   compactFactor,
   ease,
+  foregroundAt,
   fragmentsVisibleAt,
   range,
+  shipOrbitAt,
   stageAt,
   stageLocal,
   trackNum,
   trackVec,
   transition,
+  viewPoint,
   type ComponentSpec,
   type Pose,
   type ScreenSpec,
   type Vec3,
 } from "@/lib/three/journeyTimeline";
+import { OPENING, timeAtProgress } from "@/lib/three/journeyPlayback";
 import { createScreenMaterial, createWireTexture } from "@/lib/three/journeyScreens";
 import type { JourneyPalette } from "@/lib/three/journeyPalette";
 
 type Progress = MotionValue<number>;
+/** Playback clock in seconds (frozen while paused or off screen). */
+type Clock = MotionValue<number>;
 
 /* ------------------------------------------------------------------ */
 /* Shared geometry helpers                                              */
@@ -97,6 +107,74 @@ function orbitPoint(spec: { center: Vec3; radius: number; rotation: Vec3 }, angl
 const _euler = new THREE.Euler();
 const _center = new THREE.Vector3();
 const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Moves `obj` (positioned in its parent's space) straight toward the camera
+ * by `amount` world units — "toward the viewer" on every screen shape,
+ * without changing where it sits on screen very much, only how near it is.
+ */
+function approachCamera(obj: THREE.Object3D, camera: THREE.Camera, amount: number) {
+  if (amount <= 0.0001 || !obj.parent) return;
+  _v2.copy(camera.position);
+  obj.parent.worldToLocal(_v2);
+  _v2.sub(obj.position).normalize();
+  obj.position.addScaledVector(_v2, amount);
+}
+
+interface DepthCue {
+  near: THREE.IUniform<number>;
+  far: THREE.IUniform<number>;
+  min: THREE.IUniform<number>;
+}
+
+/**
+ * Glowing line material whose opacity falls off across the object's own
+ * depth: the arc nearest the viewer is brightest and the far arc recedes.
+ * It is what makes a thin ring read as a ring in space, passing in front of
+ * and behind things, rather than a flat ellipse drawn on the screen.
+ */
+function useCueMaterial(color: string, min: number) {
+  const cue = useMemo<DepthCue>(() => ({ near: { value: 0 }, far: { value: 1 }, min: { value: min } }), [min]);
+  const material = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uCueNear = cue.near;
+      shader.uniforms.uCueFar = cue.far;
+      shader.uniforms.uCueMin = cue.min;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vCueDepth;")
+        .replace("#include <project_vertex>", "#include <project_vertex>\n\tvCueDepth = -mvPosition.z;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nvarying float vCueDepth;\nuniform float uCueNear;\nuniform float uCueFar;\nuniform float uCueMin;",
+        )
+        .replace(
+          "vec4 diffuseColor = vec4( diffuse, opacity );",
+          "vec4 diffuseColor = vec4( diffuse, opacity * mix( 1.0, uCueMin, smoothstep( uCueNear, uCueFar, vCueDepth ) ) );",
+        );
+    };
+    m.customProgramCacheKey = () => "journey-depth-cue";
+    return m;
+  }, [cue]);
+  useEffect(() => {
+    material.color.set(color);
+  }, [material, color]);
+  useDisposable(material);
+  return { material, cue };
+}
+
+const _camDir = new THREE.Vector3();
+
+/** Spans the depth cue across a ring of `radius` around `center`, as seen from the camera now. */
+function setCue(cue: DepthCue, camera: THREE.Camera, center: THREE.Vector3, radius: number) {
+  camera.getWorldDirection(_camDir);
+  const d = _v1.subVectors(center, camera.position).dot(_camDir);
+  cue.near.value = d - radius * 0.7;
+  cue.far.value = d + radius;
+}
 
 /**
  * A thin glowing tube revealed progressively along its length. `linear`
@@ -133,33 +211,48 @@ function setReveal(geo: THREE.BufferGeometry, indexCount: number, to: number, fr
 /* Opening orbit, guide line and the node of light                     */
 /* ------------------------------------------------------------------ */
 
-export function OpeningOrbit({ progress, palette }: { progress: Progress; palette: JourneyPalette }) {
+/** The opening orbit's arc: it leaves a gap where the light rests (as in the logo). */
+const OPEN_START = 0.75;
+const OPEN_END = Math.PI * 2 + 0.35;
+const OPEN_REST = OPENING_ORBIT.departAngle + Math.PI * 2;
+
+/**
+ * Angle of the light on the opening orbit at playback time `t`: it travels
+ * once around, drawing the arc behind it, and glides into the gap it later
+ * departs from — one continuous, eased movement.
+ */
+function openingAngle(t: number) {
+  const k = ease.sine(range(t, OPENING.draw[0], OPENING.settle[1]));
+  return OPEN_START + (OPEN_REST - OPEN_START) * k;
+}
+
+export function OpeningOrbit({ progress, time, palette }: { progress: Progress; time: Clock; palette: JourneyPalette }) {
   const points = useMemo(
-    () =>
-      circlePoints(OPENING_ORBIT.center, OPENING_ORBIT.radius, OPENING_ORBIT.rotation, 0.75, Math.PI * 2 + 0.35, 140),
+    () => circlePoints(OPENING_ORBIT.center, OPENING_ORBIT.radius, OPENING_ORBIT.rotation, OPEN_START, OPEN_END, 140),
     [],
   );
   const { geo, indexCount } = useTube(points, 0.0105, 220);
   useDisposable(geo);
-  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const { material, cue } = useCueMaterial(palette.accent, 0.52);
+  const center = useMemo(() => new THREE.Vector3(...OPENING_ORBIT.center), []);
+  const camera = useThree((s) => s.camera);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const p = progress.get();
-    if (!mat.current) return;
-    // Draws itself on load; once scrolling starts the arc is reeled in
-    // behind the departing node, as if the orbit unwinds into the build line.
-    const intro = ease.out(clamp01((clock.elapsedTime - 0.35) / 1.6));
+    // The light draws the orbit as it travels around it; once the journey
+    // starts, the arc is reeled in behind the departing light, as if the
+    // orbit unwinds into the build line.
+    const drawn = clamp01((openingAngle(time.get()) - OPEN_START) / (OPEN_END - OPEN_START));
     const reel = ease.inOut(range(p, 0.045, 0.14));
-    setReveal(geo, indexCount, intro, reel);
-    mat.current.opacity = 0.85 * (1 - range(p, 0.1, 0.15));
-    mat.current.visible = reel < 1;
+    setReveal(geo, indexCount, drawn, reel);
+    material.opacity = 0.85 * (1 - range(p, 0.1, 0.15));
+    material.visible = reel < 1 && drawn > 0;
+    setCue(cue, camera, center, OPENING_ORBIT.radius);
   });
 
-  return (
-    <mesh geometry={geo}>
-      <meshBasicMaterial ref={mat} color={palette.accent} transparent opacity={0.85} toneMapped={false} depthWrite={false} />
-    </mesh>
-  );
+  // Drawn after the screens and depth-tested, so it is hidden only where
+  // something actually stands in front of it.
+  return <mesh geometry={geo} material={material} renderOrder={6} />;
 }
 
 function useGuideCurve() {
@@ -210,12 +303,49 @@ function useGlowTexture() {
   return useDisposable(tex);
 }
 
+/** The SHIP ring is drawn over this arc, leaving the logo's gap. */
+const SHIP_ARC = Math.PI * 2 - 0.28;
+/** Playback time at which the light finishes drawing the SHIP ring. */
+const T_SHIP_DRAWN = timeAtProgress(SHIP_SWEEP.draw[1]);
+
+interface RingState {
+  center: THREE.Vector3;
+  rotation: THREE.Euler;
+  scale: THREE.Vector3;
+}
+
+function useRingState(): RingState {
+  return useMemo(() => ({ center: new THREE.Vector3(), rotation: new THREE.Euler(), scale: new THREE.Vector3() }), []);
+}
+
+/** Live transform of the SHIP ring (it sweeps in large and near, then settles around the product). */
+function shipRing(p: number, aspect: number, ring: RingState) {
+  const s = shipOrbitAt(p, ring.center, ring.rotation);
+  const c = compactFactor(aspect);
+  ring.center.x = SHIP_ORBIT.center[0] + (ring.center.x - SHIP_ORBIT.center[0]) * c;
+  ring.scale.set(s * c, s, s);
+}
+
+/** The light's angle on the SHIP ring: it draws the ring, then keeps circling slowly (idle). */
+function shipAngle(p: number, t: number) {
+  const draw = ease.inOut(range(p, SHIP_SWEEP.draw[0], SHIP_SWEEP.draw[1]));
+  const idle = Math.max(0, t - T_SHIP_DRAWN);
+  // idle drift eases in from rest, then circles at 0.16 rad/s
+  const drift = 0.16 * (idle - 0.8 * (1 - Math.exp(-idle / 0.8)));
+  return SHIP_SWEEP.startAngle + SHIP_ARC * draw + drift;
+}
+
+function ringPoint(angle: number, ring: RingState, out: THREE.Vector3) {
+  out.set(Math.cos(angle) * SHIP_ORBIT.radius, Math.sin(angle) * SHIP_ORBIT.radius, 0);
+  return out.applyEuler(ring.rotation).multiply(ring.scale).add(ring.center);
+}
+
 /**
- * The orbit's node — CatchZone's point of light. It idles on the opening
- * orbit, leads the visitor along the build line, powers the finished
- * product and finally settles into the orbit that wraps it.
+ * The orbit's node — CatchZone's point of light. It draws the opening orbit,
+ * leads the visitor along the build line, then sweeps up to draw the orbit
+ * that wraps the finished product and keeps circling it.
  */
-export function GuideNode({ progress, palette }: { progress: Progress; palette: JourneyPalette }) {
+export function GuideNode({ progress, time, palette }: { progress: Progress; time: Clock; palette: JourneyPalette }) {
   const group = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
   const sprite = useRef<THREE.Sprite>(null);
@@ -225,28 +355,43 @@ export function GuideNode({ progress, palette }: { progress: Progress; palette: 
   const orbitPos = useRef(new THREE.Vector3());
   const pathPos = useRef(new THREE.Vector3());
   const shipPos = useRef(new THREE.Vector3());
+  const ring = useRingState();
+  const camera = useThree((s) => s.camera);
 
-  useFrame(({ clock, size }) => {
+  useFrame(({ size }) => {
     if (!group.current) return;
     const p = progress.get();
-    const t = clock.elapsedTime;
+    const t = time.get();
 
-    orbitPoint(OPENING_ORBIT, OPENING_ORBIT.departAngle + Math.sin(t * 0.22) * 0.32, orbitPos.current);
+    orbitPoint(OPENING_ORBIT, openingAngle(t), orbitPos.current);
     curve.getPointAt(clamp01(trackNum(GUIDE_KEYS, p)), pathPos.current);
-    orbitPoint(SHIP_ORBIT, 0.9 + t * 0.16, shipPos.current);
-    shipPos.current.x =
-      SHIP_ORBIT.center[0] + (shipPos.current.x - SHIP_ORBIT.center[0]) * compactFactor(size.width / size.height);
 
     const depart = ease.inOut(range(p, 0.055, 0.1));
-    const toShip = ease.inOut(range(p, 0.8, 0.87));
     group.current.position.lerpVectors(orbitPos.current, pathPos.current, depart);
-    group.current.position.lerp(shipPos.current, toShip);
 
-    const intro = ease.out(clamp01((t - 1.2) / 1.2));
+    // SHIP: the light rises off the floor line in an arc to the ring and draws it.
+    const join = ease.inOut(range(p, SHIP_SWEEP.join[0], SHIP_SWEEP.join[1]));
+    if (join > 0) {
+      shipRing(p, size.width / size.height, ring);
+      ringPoint(shipAngle(p, t), ring, shipPos.current);
+      group.current.position.lerp(shipPos.current, join);
+      group.current.position.y += Math.sin(join * Math.PI) * 0.45;
+    }
+
+    const intro = ease.out(range(t, OPENING.nodeIn[0], OPENING.nodeIn[1]));
     const pulse = 1 + Math.sin(t * 1.6) * 0.06;
     group.current.scale.setScalar(intro * pulse);
     if (light.current) light.current.intensity = 1.3 * intro;
-    if (sprite.current) (sprite.current.material as THREE.SpriteMaterial).opacity = palette.glow.opacity * intro;
+    if (sprite.current) {
+      // Perspective already enlarges the glow as it nears the lens; temper it
+      // so a close pass reads as light, not as a flare over the frame.
+      const dist = group.current.position.distanceTo(camera.position);
+      sprite.current.scale.setScalar(0.62 * (0.55 + 0.45 * range(dist, 1.5, 5)));
+      // Once the screens are solid (BUILD/SHIP), the glow sorts after them and
+      // is depth-tested: hidden behind a device, drawn over one it passes in front of.
+      sprite.current.renderOrder = p >= 0.55 ? 7 : 0;
+      (sprite.current.material as THREE.SpriteMaterial).opacity = palette.glow.opacity * intro;
+    }
   });
 
   return (
@@ -479,9 +624,11 @@ function DeviceBody({ spec, progress, palette }: { spec: ScreenSpec; progress: P
   const baseZ = -shape.depth / 2 - 0.0015;
   // Distance from the screen centre down to the plinth top in the built pose.
   const toPlinth = spec.poses[3].pos[1] - -1.05;
+  const flight = FOREGROUND[spec.id];
 
   useFrame(() => {
-    const s = stageAt(progress.get());
+    const p = progress.get();
+    const s = stageAt(p);
     const tb = transition(s, 2, spec.stagger, 0.62);
     const appear = ease.out(clamp01((tb - 0.18) / 0.62));
     const outline = clamp01(tb / 0.3) * (1 - appear);
@@ -492,7 +639,10 @@ function DeviceBody({ spec, progress, palette }: { spec: ScreenSpec; progress: P
     if (edgeMat.current) edgeMat.current.opacity = outline * 0.75;
     if (glassMat.current) glassMat.current.opacity = palette.device.glare * appear;
 
-    const standT = ease.out(clamp01((tb - 0.38) / 0.55));
+    // A device that travels toward the viewer leaves its stand / dock behind:
+    // it only shows once the device is (nearly) back on the platform.
+    const away = flight ? foregroundAt(p, flight.delay) : 0;
+    const standT = ease.out(clamp01((tb - 0.38) / 0.55)) * (1 - clamp01(away * 3));
     standMat.opacity = standT;
     standMat.visible = standT > 0.001;
     if (stand.current) stand.current.position.y = -(1 - standT) * 0.35;
@@ -553,6 +703,7 @@ function UIComponent({
   ui,
   wire,
   progress,
+  time,
   index,
   edgeColor,
 }: {
@@ -561,10 +712,14 @@ function UIComponent({
   ui: THREE.Texture;
   wire: THREE.Texture;
   progress: Progress;
+  time: Clock;
   index: number;
   edgeColor: string;
 }) {
   const ref = useRef<THREE.Mesh>(null);
+  const tetherLine = useRef<THREE.LineSegments>(null);
+  const tetherMat = useRef<THREE.LineBasicMaterial>(null);
+  const camera = useThree((s) => s.camera);
   const size = componentSize(spec, parent);
   const material = useMemo(
     () => createScreenMaterial({ ui, wire, size, radius: 0.012, rect: spec.rect, edgeColor }),
@@ -573,64 +728,136 @@ function UIComponent({
   );
   useDisposable(material);
 
-  const poses = useMemo<[Pose, Pose, Pose, Pose, Pose]>(() => {
+  const { poses, slot } = useMemo(() => {
     const [x0, y0, x1, y1] = spec.rect;
     const cx = ((x0 + x1) / 2 - 0.5) * parent.size[0];
     const cy = (0.5 - (y0 + y1) / 2) * parent.size[1];
     const seated: Pose = { pos: [cx, cy, 0.006], rot: [0, 0, 0] };
-    return [
+    const list: [Pose, Pose, Pose, Pose, Pose] = [
       {
         pos: [cx + spec.scatter.pos[0], cy + spec.scatter.pos[1], spec.scatter.pos[2]],
         rot: spec.scatter.rot,
       },
       seated,
-      { pos: [cx + spec.lift[0], cy + spec.lift[1], spec.lift[2]], rot: [0, 0, 0], scale: 1.04 },
+      // DESIGN: the finished piece peels off its screen toward the viewer.
+      { pos: [cx + spec.lift[0], cy + spec.lift[1], spec.lift[2]], rot: spec.tilt },
       { pos: [cx, cy, 0.004], rot: [0, 0, 0] },
       { pos: [cx, cy, 0.004], rot: [0, 0, 0] },
     ];
+    return { poses: list, slot: [cx, cy] as const };
   }, [spec, parent]);
 
-  useFrame(({ clock }) => {
-    if (!ref.current) return;
+  // Four fine tethers from the slot's corners to the lifted piece's corners,
+  // so a component in the foreground stays visibly part of its screen.
+  const tether = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(24), 3));
+    const colors = new Float32Array(32);
+    for (let i = 0; i < 4; i += 1) {
+      colors.set([1, 1, 1, 0.9], i * 8);
+      colors.set([1, 1, 1, 0.3], i * 8 + 4);
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+    return g;
+  }, []);
+  useDisposable(tether);
+
+  useFrame(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
     const p = progress.get();
     const s = stageAt(p);
-    const [seg, t] = stageLocal(s, spec.stagger, 0.7);
-    applyPose(ref.current, poses[seg]!, poses[seg + 1]!, t);
+    const t = time.get();
+    const [seg, k] = stageLocal(s, spec.stagger, 0.7);
+    applyPose(mesh, poses[seg]!, poses[seg + 1]!, k);
 
-    const time = clock.elapsedTime;
     const scatter = 1 - transition(s, 0, spec.stagger);
-    const hover = transition(s, 1, spec.stagger) * (1 - transition(s, 2, spec.stagger));
-    ref.current.position.y += Math.sin(time * 0.55 + index * 1.7) * (0.07 * scatter + 0.018 * hover);
-    ref.current.rotation.z += Math.sin(time * 0.4 + index) * 0.04 * scatter;
+    const lifted = transition(s, 1, spec.stagger, 0.7) * (1 - transition(s, 2, spec.stagger, 0.7));
+    mesh.position.y += Math.sin(t * 0.55 + index * 1.7) * (0.07 * scatter + 0.018 * lifted);
+    mesh.rotation.z += Math.sin(t * 0.4 + index) * 0.04 * scatter;
+    // IDEA: the loose fragment drifts toward the viewer before it organises.
+    approachCamera(mesh, camera, spec.approach * approachAt(p) * scatter);
 
+    const visible = fragmentsVisibleAt(p);
     const u = material.uniforms;
-    u.uOpacity.value = fragmentsVisibleAt(p) * (1 - range(s, 2.8, 2.96));
+    u.uOpacity.value = visible * (1 - range(s, 2.8, 2.96));
     u.uWireAmt.value = 1 - range(s, 1.86, 2.0);
     u.uReveal.value = transition(s, 1, parent.stagger * 0.5, 0.78);
     u.uBright.value = 0.84 + 0.16 * transition(s, 2, parent.stagger);
+
+    const show = lifted * visible;
+    const line = tetherLine.current;
+    if (!line || !tetherMat.current) return;
+    line.visible = show > 0.01;
+    tetherMat.current.opacity = 0.55 * show;
+    if (!line.visible) return;
+    mesh.updateMatrix();
+    const pos = tether.attributes.position!.array as Float32Array;
+    const hw = size[0] / 2;
+    const hh = size[1] / 2;
+    for (let i = 0; i < 4; i += 1) {
+      const x = i === 0 || i === 3 ? -hw : hw;
+      const y = i < 2 ? hh : -hh;
+      pos[i * 6] = slot[0] + x;
+      pos[i * 6 + 1] = slot[1] + y;
+      pos[i * 6 + 2] = 0.003;
+      _v1.set(x, y, 0).applyMatrix4(mesh.matrix);
+      pos[i * 6 + 3] = _v1.x;
+      pos[i * 6 + 4] = _v1.y;
+      pos[i * 6 + 5] = _v1.z;
+    }
+    tether.attributes.position!.needsUpdate = true;
   });
 
   return (
-    <mesh ref={ref} material={material} renderOrder={3}>
-      <planeGeometry args={size} />
-    </mesh>
+    <>
+      <mesh ref={ref} material={material} renderOrder={3}>
+        <planeGeometry args={size} />
+      </mesh>
+      <lineSegments ref={tetherLine} geometry={tether} frustumCulled={false} renderOrder={5} visible={false}>
+        <lineBasicMaterial
+          ref={tetherMat}
+          color={edgeColor}
+          vertexColors
+          transparent
+          opacity={0}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </lineSegments>
+    </>
   );
 }
+
+const _fly = {
+  target: new THREE.Vector3(),
+  eye: new THREE.Vector3(),
+  anchor: new THREE.Vector3(),
+  look: new THREE.Matrix4(),
+  from: new THREE.Quaternion(),
+  to: new THREE.Quaternion(),
+  turn: new THREE.Quaternion(),
+  euler: new THREE.Euler(),
+};
 
 function ScreenRig({
   spec,
   ui,
   progress,
+  time,
   index,
   palette,
 }: {
   spec: ScreenSpec;
   ui: THREE.Texture;
   progress: Progress;
+  time: Clock;
   index: number;
   palette: JourneyPalette;
 }) {
   const group = useRef<THREE.Group>(null);
+  const camera = useThree((s) => s.camera);
+  const flight = FOREGROUND[spec.id];
   const wire = useMemo(() => {
     const w = spec.id === "phone" ? 512 : 1024;
     return createWireTexture(spec.id, w, Math.round(w * (spec.size[1] / spec.size[0])), palette.wire);
@@ -652,19 +879,42 @@ function ScreenRig({
   );
   useDisposable(material);
 
-  useFrame(({ clock, size }) => {
-    if (!group.current) return;
+  useFrame(({ size }) => {
+    const g = group.current;
+    if (!g) return;
     const p = progress.get();
     const s = stageAt(p);
-    const [seg, t] = stageLocal(s, spec.stagger);
-    applyPose(group.current, spec.poses[seg]!, spec.poses[seg + 1]!, t);
-    group.current.position.x *= compactFactor(size.width / size.height);
+    const t = time.get();
+    const aspect = size.width / size.height;
+    const [seg, k] = stageLocal(s, spec.stagger);
+    applyPose(g, spec.poses[seg]!, spec.poses[seg + 1]!, k);
+    g.position.x *= compactFactor(aspect);
 
-    const time = clock.elapsedTime;
     const scatter = 1 - transition(s, 0, spec.stagger);
     const hover = transition(s, 1, spec.stagger) * (1 - transition(s, 2, spec.stagger));
-    group.current.position.y += Math.sin(time * 0.45 + index * 2.1) * (0.06 * scatter + 0.012 * hover);
-    group.current.rotation.z += Math.sin(time * 0.35 + index) * 0.025 * scatter;
+    g.position.y += Math.sin(t * 0.45 + index * 2.1) * (0.06 * scatter + 0.012 * hover);
+    g.rotation.z += Math.sin(t * 0.35 + index) * 0.025 * scatter;
+    // IDEA: the sketch drifts toward the viewer while it is still loose.
+    approachCamera(g, camera, spec.approach * approachAt(p) * scatter);
+
+    // BUILD: the tablet and phone leave the platform and come toward the
+    // viewer, into a spot composed for the camera of that moment (so the
+    // camera's own drift still gives true parallax), then return to dock.
+    const f = flight ? foregroundAt(p, flight.delay) : 0;
+    if (flight && f > 0) {
+      const place = aspect >= 1 ? flight.wide : flight.tall;
+      viewPoint(FOREGROUND_REF_P, aspect, place.ndc, place.dist, _fly.target, _fly.eye);
+      trackVec(ANCHOR_KEYS, p, _fly.anchor, ease.inOut);
+      _fly.target.sub(_fly.anchor);
+      _fly.eye.sub(_fly.anchor);
+      // Face the viewer, then turn a little so the edges and thickness show.
+      _fly.look.lookAt(_fly.eye, _fly.target, UP);
+      _fly.to.setFromRotationMatrix(_fly.look).multiply(_fly.turn.setFromEuler(_fly.euler.set(...place.turn)));
+      _fly.from.setFromEuler(g.rotation);
+      g.position.lerp(_fly.target, f);
+      g.position.y += Math.sin(f * Math.PI) * 0.12 + Math.sin(t * 0.8 + index) * 0.016 * f;
+      g.quaternion.copy(_fly.from.slerp(_fly.to, f));
+    }
 
     const u = material.uniforms;
     u.uOpacity.value = fragmentsVisibleAt(p);
@@ -690,6 +940,7 @@ function ScreenRig({
           ui={ui}
           wire={wire}
           progress={progress}
+          time={time}
           index={index * 3 + i}
           edgeColor={palette.revealEdge}
         />
@@ -698,8 +949,9 @@ function ScreenRig({
   );
 }
 
-function ProductMap({ progress, palette }: { progress: Progress; palette: JourneyPalette }) {
+function ProductMap({ progress, time, palette }: { progress: Progress; time: Clock; palette: JourneyPalette }) {
   const ref = useRef<THREE.Mesh>(null);
+  const camera = useThree((s) => s.camera);
   const wire = useMemo(
     () => createWireTexture("map", 1024, Math.round(1024 * (MAP_SPEC.size[1] / MAP_SPEC.size[0])), palette.wire),
     [palette.wire],
@@ -711,7 +963,7 @@ function ProductMap({ progress, palette }: { progress: Progress; palette: Journe
   );
   useDisposable(material);
 
-  useFrame(({ clock, size }) => {
+  useFrame(({ size }) => {
     if (!ref.current) return;
     const p = progress.get();
     const s = stageAt(p);
@@ -724,7 +976,8 @@ function ProductMap({ progress, palette }: { progress: Progress; palette: Journe
     }
     ref.current.position.x *= compactFactor(size.width / size.height);
     const scatter = 1 - transition(s, 0, MAP_SPEC.stagger);
-    ref.current.position.y += Math.sin(clock.elapsedTime * 0.5 + 4) * 0.06 * scatter;
+    ref.current.position.y += Math.sin(time.get() * 0.5 + 4) * 0.06 * scatter;
+    approachCamera(ref.current, camera, MAP_SPEC.approach * approachAt(p) * scatter);
     material.uniforms.uOpacity.value = fragmentsVisibleAt(p) * (1 - range(s, 1.15, 1.6)) * 0.9;
   });
 
@@ -788,12 +1041,14 @@ const LINKS: { points: Vec3[]; arc: boolean; delay: number }[] = [
 function Connection({
   points,
   progress,
+  time,
   delay,
   arc,
   palette,
 }: {
   points: Vec3[];
   progress: Progress;
+  time: Clock;
   delay: number;
   arc: boolean;
   palette: JourneyPalette;
@@ -809,27 +1064,31 @@ function Connection({
   const pulse = useRef<THREE.Mesh>(null);
   const pulseMat = useRef<THREE.MeshBasicMaterial>(null);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const s = stageAt(progress.get());
-    const draw = ease.inOut(clamp01((s - 3.05 - delay) / 0.4));
+    // Drawn as the tablet and phone settle back onto their docks.
+    const draw = ease.inOut(clamp01((s - 3.3 - delay) / 0.4));
     setReveal(geo, indexCount, draw);
     if (mat.current) mat.current.opacity = (arc ? 0.4 : 0.55) * Math.min(1, draw * 3);
 
-    const live = clamp01((s - 3.55 - delay * 0.5) / 0.3);
+    const live = clamp01((s - 3.75 - delay * 0.5) / 0.3);
     if (pulse.current && pulseMat.current) {
-      const u = (clock.elapsedTime * (arc ? 0.22 : 0.3) + delay * 3) % 1;
+      const u = (time.get() * (arc ? 0.22 : 0.3) + delay * 3) % 1;
       curve.getPointAt(u, _v1);
       pulse.current.position.copy(_v1);
       pulseMat.current.opacity = live * Math.sin(u * Math.PI) * 0.95;
     }
   });
 
+  // Arcs between the devices sort after the screens and are depth-tested, so
+  // each passes visibly in front of or behind the devices it links.
+  const order = arc ? 5 : 0;
   return (
     <>
-      <mesh geometry={geo}>
+      <mesh geometry={geo} renderOrder={order}>
         <meshBasicMaterial ref={mat} color={palette.accent} transparent opacity={0} toneMapped={false} depthWrite={false} />
       </mesh>
-      <mesh ref={pulse}>
+      <mesh ref={pulse} renderOrder={order}>
         <sphereGeometry args={[0.022, 12, 12]} />
         <meshBasicMaterial ref={pulseMat} color={palette.spark} transparent opacity={0} toneMapped={false} depthWrite={false} />
       </mesh>
@@ -837,29 +1096,44 @@ function Connection({
   );
 }
 
+/**
+ * SHIP: the light draws the orbit again — larger, higher and nearer the
+ * viewer at first, so its near arc sweeps through the foreground — while the
+ * ring tilts, contracts and settles around the product. It is depth-tested
+ * against the devices, so it passes in front of them and is hidden behind them.
+ */
 function ShipOrbit({ progress, palette }: { progress: Progress; palette: JourneyPalette }) {
-  const anchor = SHIP_ORBIT;
   const points = useMemo(
-    () => circlePoints([0, 0, 0], anchor.radius, anchor.rotation, 0.9, 0.9 + Math.PI * 2 - 0.28, 160),
-    [anchor],
+    () => circlePoints([0, 0, 0], SHIP_ORBIT.radius, [0, 0, 0], SHIP_SWEEP.startAngle, SHIP_SWEEP.startAngle + SHIP_ARC, 160),
+    [],
   );
   const { geo, indexCount } = useTube(points, 0.011, 260);
   useDisposable(geo);
-  const mat = useRef<THREE.MeshBasicMaterial>(null);
-  const mesh = useRef<THREE.Mesh>(null);
+  const { material, cue } = useCueMaterial(palette.accent, 0.45);
+  const outer = useRef<THREE.Group>(null);
+  const inner = useRef<THREE.Mesh>(null);
+  const ring = useRingState();
+  const camera = useThree((s) => s.camera);
 
   useFrame(({ size }) => {
-    const s = stageAt(progress.get());
-    const draw = ease.inOut(clamp01((s - 3.2) / 0.6));
+    if (!outer.current || !inner.current) return;
+    const p = progress.get();
+    const draw = ease.inOut(range(p, SHIP_SWEEP.draw[0], SHIP_SWEEP.draw[1]));
     setReveal(geo, indexCount, draw);
-    if (mat.current) mat.current.opacity = 0.8 * Math.min(1, draw * 2.5);
-    if (mesh.current) mesh.current.scale.x = compactFactor(size.width / size.height);
+    material.opacity = 0.8 * Math.min(1, draw * 2.5);
+    material.visible = draw > 0;
+    if (!material.visible) return;
+    shipRing(p, size.width / size.height, ring);
+    outer.current.position.copy(ring.center);
+    outer.current.scale.copy(ring.scale);
+    inner.current.rotation.copy(ring.rotation);
+    setCue(cue, camera, ring.center, SHIP_ORBIT.radius * ring.scale.y);
   });
 
   return (
-    <mesh ref={mesh} geometry={geo} position={anchor.center}>
-      <meshBasicMaterial ref={mat} color={palette.accent} transparent opacity={0} toneMapped={false} depthWrite={false} />
-    </mesh>
+    <group ref={outer}>
+      <mesh ref={inner} geometry={geo} material={material} renderOrder={6} />
+    </group>
   );
 }
 
@@ -867,7 +1141,7 @@ function ShipOrbit({ progress, palette }: { progress: Progress; palette: Journey
 /* Payload root                                                         */
 /* ------------------------------------------------------------------ */
 
-export function Payload({ progress, palette }: { progress: Progress; palette: JourneyPalette }) {
+export function Payload({ progress, time, palette }: { progress: Progress; time: Clock; palette: JourneyPalette }) {
   const anchor = useRef<THREE.Group>(null);
   const stage = useRef<THREE.Group>(null);
   const textures = useTexture(SCREENS.map((s) => s.texture));
@@ -890,14 +1164,22 @@ export function Payload({ progress, palette }: { progress: Progress; palette: Jo
 
   return (
     <group ref={anchor}>
-      <ProductMap progress={progress} palette={palette} />
+      <ProductMap progress={progress} time={time} palette={palette} />
       {SCREENS.map((spec, i) => (
-        <ScreenRig key={spec.id} spec={spec} ui={textures[i]!} progress={progress} index={i} palette={palette} />
+        <ScreenRig key={spec.id} spec={spec} ui={textures[i]!} progress={progress} time={time} index={i} palette={palette} />
       ))}
       <group ref={stage}>
         <Plinth progress={progress} palette={palette} />
         {LINKS.map((link, i) => (
-          <Connection key={i} points={link.points} progress={progress} delay={link.delay} arc={link.arc} palette={palette} />
+          <Connection
+            key={i}
+            points={link.points}
+            progress={progress}
+            time={time}
+            delay={link.delay}
+            arc={link.arc}
+            palette={palette}
+          />
         ))}
       </group>
     </group>
