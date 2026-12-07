@@ -91,7 +91,7 @@ await test("delivers to info@catchzone.co.uk with School HR subject, package and
   assert.equal(sent.body.from, "CatchZone School HR <brief@catchzone.co.uk>");
   assert.equal(sent.body.reply_to, "head@example.org");
   assert.match(sent.body.subject, /^CatchZone School HR — Demonstration request \(Standard\) — /);
-  assert.match(sent.body.text, /Standard — £3,600 per school \/ year/);
+  assert.match(sent.body.text, /Standard — £2\.15 per employee \/ month, billed annually \(minimum £750 a year\)/);
   assert.equal(sent.init.headers["Idempotency-Key"], "school-hr-enquiry/abc12345-xyz");
 });
 
@@ -167,13 +167,45 @@ await test("rate limit: more than 5 requests from one address in 10 minutes → 
 
 console.log("\nContent and navigation rules");
 
-await test("proposed prices are exactly £1,800 and £3,600 per school / year", () => {
+await test("licences are £1.75 and £2.15 per employee / month, billed annually, minimums £600 and £750", () => {
   const [e, s] = data.PACKAGES;
   assert.equal(e.id, "essentials");
-  assert.equal(e.price, "£1,800");
+  assert.equal(e.price, "£1.75");
+  assert.equal(e.billing, "Billed annually · minimum £600 a year");
   assert.equal(s.id, "standard");
-  assert.equal(s.price, "£3,600");
-  for (const p of data.PACKAGES) assert.equal(p.period, "per school / year");
+  assert.equal(s.price, "£2.15");
+  assert.equal(s.billing, "Billed annually · minimum £750 a year");
+  for (const p of data.PACKAGES) assert.equal(p.period, "per employee / month");
+  const text = JSON.stringify([data.PACKAGES, data.FAQS, data.INTEREST_LABELS]);
+  assert.ok(!/£1,800|£3,600|per school \/ year/.test(text), "old per-school prices remain");
+});
+
+await test("calculator staff number: carried into the email with the published-price estimate", async () => {
+  setEnv({ RESEND_API_KEY: "re_test" });
+  resendOk();
+  assert.deepEqual(await (await route.POST(req({ ...valid, interest: "essentials", staff: "80" }))).json(), { ok: true });
+  const text = fetchCalls[0].body.text;
+  assert.match(text, /Number of staff: 80/);
+  assert.match(text, /Essentials, 80 staff: £1,680 a year \(£140 a month equivalent\) \+ onboarding from £350 = first-year estimate £2,030/);
+  await route.POST(req({ ...valid, interest: "standard", staff: 20 }));
+  assert.match(fetchCalls[1].body.text, /Standard, 20 staff: £750 a year \(£62\.50 a month equivalent, minimum fee applies\)/);
+  // No staff → no estimate row; trust interest → no estimate even with staff.
+  await route.POST(req({ ...valid, interest: "trust", staff: 400 }));
+  assert.match(fetchCalls[2].body.subject, /\(Trust \/ several schools\)/);
+  assert.ok(!/Calculator estimate/.test(fetchCalls[2].body.text));
+  assert.match(fetchCalls[2].body.text, /Number of staff: 400/);
+});
+
+await test("invalid staff numbers are rejected (400 invalid_staff) without sending", async () => {
+  setEnv({ RESEND_API_KEY: "re_test" });
+  resendOk();
+  for (const staff of ["0", "-5", "12.5", "lots", "999999"]) {
+    const res = await route.POST(req({ ...valid, staff }));
+    assert.equal(res.status, 400, staff);
+    assert.deepEqual(await res.json(), { ok: false, reason: "invalid_staff" });
+  }
+  assert.equal(fetchCalls.length, 0);
+  assert.equal((await route.POST(req({ ...valid, staff: "" }))).status, 200);
 });
 
 await test("optional modules are never labelled as included or available", () => {

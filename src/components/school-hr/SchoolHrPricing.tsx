@@ -1,5 +1,8 @@
 import { COMPARISON, MODULES, OPTIONAL_MODULES_NOTE, PACKAGES } from "@/data/schoolHr";
 import { HrInterestLink } from "@/components/school-hr/HrInterestLink";
+import { SchoolHrCalculator } from "@/components/school-hr/SchoolHrCalculator";
+import { SCHOOL_HR_ONBOARDING_FROM, SCHOOL_HR_TAILORED_NOTE } from "@/lib/schoolHrPricing";
+import { formatGBP } from "@/data/pricing";
 import { btnPrimary, btnSecondary } from "@/components/school-hr/ui";
 
 function Tick({ on, label }: { on: boolean; label: string }) {
@@ -22,7 +25,11 @@ const chevron = (
   </svg>
 );
 
-/** School HR packages, comparison and optional-module catalogue (both expanders start collapsed). */
+/**
+ * School HR licences (per employee, billed annually, with a minimum annual
+ * fee), the shared licence calculator, what the licence covers, the
+ * comparison and the optional-module catalogue (both expanders start collapsed).
+ */
 export function SchoolHrPricing() {
   const optional = MODULES.filter((m) => m.tier === "optional");
   return (
@@ -60,9 +67,11 @@ export function SchoolHrPricing() {
                 </span>
               </div>
               <p className="relative mt-5 flex items-baseline gap-2">
+                <span className="text-sm text-ink-muted">From</span>
                 <span className="font-display text-5xl font-bold tracking-tight text-ink">{p.price}</span>
                 <span className="text-sm text-ink-muted">{p.period}</span>
               </p>
+              <p className="relative mt-2 text-sm text-ink-muted">{p.billing}</p>
               <p className="relative mt-5 text-base leading-relaxed text-ink">{p.positioning}</p>
               <div className="relative mt-6 border-t border-white/[0.08] pt-6">
                 {p.inherits && <p className="mb-3 text-sm font-semibold text-ink">{p.inherits}</p>}
@@ -96,11 +105,16 @@ export function SchoolHrPricing() {
         })}
       </div>
 
+      {/* Licence calculator — the same maths as /pricing, CatchZone Connect and the enquiry email */}
+      <div className="mt-5">
+        <SchoolHrCalculator />
+      </div>
+
       {/* What the licence covers */}
-      <div className="mt-5 grid gap-5 rounded-[1.75rem] border border-white/10 bg-white/[0.02] p-6 sm:p-8 md:grid-cols-2">
+      <div className="mt-5 grid gap-5 rounded-[1.75rem] border border-white/10 bg-white/[0.02] p-6 sm:p-8 md:grid-cols-3">
         <div>
           <h3 className="font-display text-lg font-bold text-ink">Every annual licence includes</h3>
-          <ul className="mt-3 grid grid-cols-2 gap-2 text-sm text-ink-muted">
+          <ul className="mt-3 grid gap-2 text-sm text-ink-muted">
             {["Hosting", "Routine maintenance", "Standard software updates", "Backups", "A defined level of support"].map((x) => (
               <li key={x} className="flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan" aria-hidden="true" />
@@ -110,12 +124,19 @@ export function SchoolHrPricing() {
           </ul>
         </div>
         <div>
-          <h3 className="font-display text-lg font-bold text-ink">Quoted separately where needed</h3>
+          <h3 className="font-display text-lg font-bold text-ink">Onboarding and extras</h3>
           <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-            Significant data migration, bespoke development, additional training and special integration work. Prices are
-            per school per year; final pricing, feature availability and timescales are confirmed in your school’s agreed
-            scope and terms before any commitment.
+            Basic onboarding from {formatGBP(SCHOOL_HR_ONBOARDING_FROM)}, invoiced separately. Significant data migration,
+            bespoke development, additional training and special integration work are quoted separately. Final pricing,
+            feature availability and timescales are confirmed in your school’s agreed scope before any commitment.
           </p>
+        </div>
+        <div>
+          <h3 className="font-display text-lg font-bold text-ink">Trusts and switching schools</h3>
+          <p className="mt-3 text-sm leading-relaxed text-ink-muted">{SCHOOL_HR_TAILORED_NOTE}</p>
+          <HrInterestLink interest="trust" className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-accent-cyan hover:text-ink">
+            Discuss your arrangements <span aria-hidden="true" className="ml-1">→</span>
+          </HrInterestLink>
         </div>
       </div>
 

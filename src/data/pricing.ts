@@ -836,7 +836,7 @@ export function fromAmount(id: OfferId): number {
 /** Where an offer's enquiry goes — products use their own enquiry forms. */
 export function offerEnquiryHref(offer: Offer): string {
   if (offer.id === "school-hr") return "/school-hr#school-hr-calculator";
-  if (offer.id === "voice") return "/voice/business#voice-contact";
+  if (offer.id === "voice") return "/voice/business?intent=quote#voice-contact";
   const plan = offer.category === "care" ? `&plan=${offer.id}` : "";
   return `/start-a-project?service=${offer.enquiryService}${plan}`;
 }

@@ -4,7 +4,9 @@
  * this file only labels and escapes.
  */
 
-export type VoiceEnquiryIntent = "demonstration" | "requirements";
+import { voiceIntentRequest, type VoiceEnquiryIntent } from "@/data/voice/commercial";
+
+export type { VoiceEnquiryIntent };
 
 export interface VoiceEnquiry {
   intent: VoiceEnquiryIntent;
@@ -24,9 +26,8 @@ function escapeHtml(value: string) {
 }
 
 export function buildVoiceEnquiryEmail(enquiry: VoiceEnquiry, submittedAt: Date) {
-  const isDemo = enquiry.intent === "demonstration";
-  const requestLabel = isDemo ? "Private demonstration request" : "Business enquiry";
-  const subject = `${isDemo ? "CatchZone Voice — Private demonstration request" : "CatchZone Voice — Business enquiry"} — ${enquiry.name} (${enquiry.company})`;
+  const requestLabel = voiceIntentRequest(enquiry.intent);
+  const subject = `CatchZone Voice — ${requestLabel} — ${enquiry.name} (${enquiry.company})`;
   const when = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "full",
     timeStyle: "short",

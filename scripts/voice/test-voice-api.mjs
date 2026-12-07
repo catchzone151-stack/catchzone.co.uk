@@ -474,6 +474,18 @@ await test("distinct subjects for private demonstrations and business enquiries"
   assert.match(fetchCalls[1].body.subject, /^CatchZone Voice — Business enquiry — /);
 });
 
+await test("commercial intents: quotation, paid pilot and integration assessment have their own subjects; unknown → business enquiry", async () => {
+  setEnv({ RESEND_API_KEY: "re_test" });
+  resendOk();
+  for (const intent of ["quote", "pilot", "integration", "pricing-please"]) {
+    assert.equal((await enquiryRoute.POST(enquiry({ ...validEnquiry, intent }))).status, 200);
+  }
+  assert.match(fetchCalls[0].body.subject, /^CatchZone Voice — Tailored quotation request — /);
+  assert.match(fetchCalls[1].body.subject, /^CatchZone Voice — Paid pilot enquiry — /);
+  assert.match(fetchCalls[2].body.subject, /^CatchZone Voice — Integration assessment request — /);
+  assert.match(fetchCalls[3].body.subject, /^CatchZone Voice — Business enquiry — /);
+});
+
 await test("HTML email escapes visitor input", async () => {
   setEnv({ RESEND_API_KEY: "re_test" });
   resendOk();

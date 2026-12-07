@@ -128,7 +128,7 @@ test("every offer's enquiry target is a real Start a Project option (or the prod
     assert.ok(ids.has(o.enquiryService), `${o.id} → ${o.enquiryService}`);
     const href = pricing.offerEnquiryHref(o);
     if (o.id === "school-hr") assert.equal(href, "/school-hr#school-hr-calculator");
-    else if (o.id === "voice") assert.equal(href, "/voice/business#voice-contact");
+    else if (o.id === "voice") assert.equal(href, "/voice/business?intent=quote#voice-contact");
     else {
       const url = new URL(href, "https://catchzone.co.uk");
       assert.equal(url.pathname, "/start-a-project");

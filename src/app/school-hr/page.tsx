@@ -12,10 +12,16 @@ import { isBookable } from "@/data/booking";
 import { Reveal } from "@/components/ui/Reveal";
 import { CAPABILITIES, FAQS } from "@/data/schoolHr";
 import { jsonLd, pageMetadata } from "@/lib/seo";
+import {
+  SCHOOL_HR_ONBOARDING_FROM,
+  SCHOOL_HR_PLAN_IDS,
+  SCHOOL_HR_PLANS,
+  SCHOOL_HR_TAILORED_NOTE,
+} from "@/lib/schoolHrPricing";
+import { formatGBP, paymentTerms } from "@/data/pricing";
 
 const title = "School HR Software for Leave, TOIL & Additional Hours | CatchZone";
-const description =
-  "School HR software for additional-hours claims, leave, TOIL and return-to-work forms, with line-manager and headteacher approvals. From £1,800 per school per year.";
+const description = `School HR software for leave, TOIL, additional hours and return-to-work forms, with headteacher approvals. From ${formatGBP(SCHOOL_HR_PLANS.essentials.perEmployeeMonthly)} per employee a month, billed annually.`;
 
 export const metadata: Metadata = pageMetadata({
   title,
@@ -34,7 +40,9 @@ const breadcrumbJsonLd = {
 };
 
 // Matches visible page content: name, description and the two published
-// package prices. No ratings, reviews or availability claims.
+// licences, each stated as a per-employee monthly unit price billed annually
+// with its minimum annual fee — never as a single misleading total.
+// No ratings, reviews or availability claims.
 const softwareJsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -51,20 +59,58 @@ const softwareJsonLd = {
     "Return-to-work forms",
     "Finance-ready records and agreed exports",
   ],
-  offers: [
-    { "@type": "Offer", name: "Essentials", price: "1800", priceCurrency: "GBP", description: "Annual licence per school" },
-    { "@type": "Offer", name: "Standard", price: "3600", priceCurrency: "GBP", description: "Annual licence per school" },
-  ],
+  offers: SCHOOL_HR_PLAN_IDS.map((id) => {
+    const plan = SCHOOL_HR_PLANS[id];
+    const unit = plan.perEmployeeMonthly.toFixed(2);
+    return {
+      "@type": "Offer",
+      name: `${plan.name} licence`,
+      price: unit,
+      priceCurrency: "GBP",
+      description: `${formatGBP(plan.perEmployeeMonthly)} per employee per month, billed annually, with a minimum annual fee of ${formatGBP(plan.minimumAnnual)}. Onboarding from ${formatGBP(SCHOOL_HR_ONBOARDING_FROM)}, invoiced separately.`,
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        price: unit,
+        priceCurrency: "GBP",
+        unitText: "per employee per month, billed annually",
+        referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "employee per month" },
+      },
+    };
+  }),
   publisher: { "@type": "Organization", name: "CatchZone Ltd", url: "https://catchzone.co.uk" },
 };
 
 const SECTIONS = [
   ["#workflows", "Workflows"],
   ["#roles", "Roles"],
-  ["#packages", "Packages"],
+  ["#packages", "Pricing"],
   ["#modules", "Modules"],
+  ["#procurement", "Procurement"],
   ["#faq", "FAQ"],
 ] as const;
+
+const btnSecondaryClass =
+  "inline-flex min-h-[48px] items-center rounded-full border border-white/15 px-6 text-sm font-semibold text-ink transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan";
+
+/** Commercial facts for procurement — all prices from the shared School HR pricing module. */
+const PROCUREMENT: [term: string, detail: string][] = [
+  ["Supplier", "CatchZone Ltd, a company registered in England & Wales · 124-128 City Road, London EC1V 2NX"],
+  ["Product", "CatchZone School HR — browser-based, for phones, tablets and computers"],
+  [
+    "Licence basis",
+    SCHOOL_HR_PLAN_IDS.map((id) => {
+      const p = SCHOOL_HR_PLANS[id];
+      return `${p.name} ${formatGBP(p.perEmployeeMonthly)} per employee / month (minimum ${formatGBP(p.minimumAnnual)} a year)`;
+    }).join(" · "),
+  ],
+  ["Onboarding", `Basic onboarding from ${formatGBP(SCHOOL_HR_ONBOARDING_FROM)}, invoiced separately`],
+  ["Invoicing", `Licences ${paymentTerms.annual.label.toLowerCase()} by invoice. No online card payments.`],
+  ["Included", "Hosting, routine maintenance, standard software updates, backups and a defined level of support"],
+  ["Proposal", "A written proposal setting out scope, licence, onboarding, support and terms before any commitment"],
+  ["Data & access", "Sign-in for every user, role-based access, restricted sensitive records and audit history — reviewed with you before go-live"],
+  ["Finance & payroll", "Finance-ready records and agreed exports. Not a payroll system; no claimed payroll integrations"],
+  ["Trusts & switching", SCHOOL_HR_TAILORED_NOTE],
+];
 
 function SectionHead({ eyebrow, title, id, children }: { eyebrow: string; title: string; id: string; children?: React.ReactNode }) {
   return (
@@ -177,8 +223,9 @@ export default function SchoolHrPage() {
       {/* Packages and pricing */}
       <section id="packages" aria-labelledby="packages-title" className="scroll-mt-24 border-t border-line bg-surface/40 py-16 md:py-24">
         <div className="shell">
-          <SectionHead eyebrow="Packages" title="Two clear packages." id="packages-title">
-            Annual licences per school, with optional modules when you need them.
+          <SectionHead eyebrow="Licences & pricing" title="Two clear licences, priced per employee." id="packages-title">
+            Essentials and Standard are priced per employee per month and billed annually, with a minimum annual fee per
+            school. Onboarding is separate, and optional modules are there when you need them.
           </SectionHead>
           <div className="mt-12">
             <SchoolHrPricing />
@@ -217,6 +264,35 @@ export default function SchoolHrPage() {
               </Reveal>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* Procurement */}
+      <section id="procurement" aria-labelledby="procurement-title" className="scroll-mt-24 border-t border-line py-16 md:py-24">
+        <div className="shell grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
+          <div>
+            <SectionHead eyebrow="Procurement" title="Everything your business manager needs." id="procurement-title" />
+            <p className="mt-5 text-base leading-relaxed text-ink-muted">
+              The key commercial facts in one place — and a printable overview to share with governors, your business
+              manager or trust colleagues.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/school-hr/overview" className={btnSecondaryClass}>
+                Printable overview
+              </Link>
+              <a href="#school-hr-contact" className="inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-accent-cyan hover:text-ink">
+                Request a quotation <span aria-hidden="true" className="ml-1">→</span>
+              </a>
+            </div>
+          </div>
+          <dl className="grid gap-px overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.07] sm:grid-cols-2">
+            {PROCUREMENT.map(([term, detail]) => (
+              <div key={term} className="bg-void p-5 sm:p-6">
+                <dt className="mono text-[11px] uppercase tracking-[0.18em] text-ink-faint">{term}</dt>
+                <dd className="mt-2 text-sm leading-relaxed text-ink">{detail}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
@@ -264,8 +340,8 @@ export default function SchoolHrPage() {
               See it with your school’s workflows.
             </h2>
             <p className="mt-5 max-w-md text-base leading-relaxed text-ink-muted md:text-lg">
-              Book a demonstration or discuss your requirements. Tell us how your school handles staff requests today and
-              we’ll walk through how CatchZone School HR would fit.
+              Book a demonstration, request a quotation or discuss your requirements. Tell us how your school handles
+              staff requests today and we’ll walk through how CatchZone School HR would fit.
             </p>
             <dl className="mt-10 space-y-4 border-t border-line pt-8 text-sm">
               <div>

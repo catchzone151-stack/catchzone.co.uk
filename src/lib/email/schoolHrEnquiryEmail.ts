@@ -5,6 +5,8 @@
  */
 import { escapeHtml } from "@/lib/email/inboxDelivery";
 import { INTEREST_LABELS, type Interest } from "@/data/schoolHr";
+import { SCHOOL_HR_PLANS, isSchoolHrPlanId, schoolHrQuote } from "@/lib/schoolHrPricing";
+import { formatGBP } from "@/data/pricing";
 
 export interface SchoolHrEnquiry {
   interest: Interest;
@@ -12,18 +14,28 @@ export interface SchoolHrEnquiry {
   email: string;
   organisation: string;
   message: string;
+  /** Staff number from the licence calculator (validated whole number), if given. */
+  staff?: number;
+}
+
+const SHORT_INTEREST: Record<Interest, string> = {
+  essentials: "Essentials",
+  standard: "Standard",
+  trust: "Trust / several schools",
+  optional: "Optional modules",
+  general: "General",
+};
+
+/** Published list-price estimate for the owner's reference — the same maths as the calculator. */
+function estimate(enquiry: SchoolHrEnquiry): string | null {
+  if (!enquiry.staff || !isSchoolHrPlanId(enquiry.interest)) return null;
+  const q = schoolHrQuote(enquiry.interest, enquiry.staff);
+  return `${q.plan.name}, ${q.employees} staff: ${formatGBP(q.annual)} a year (${formatGBP(q.monthlyEquivalent)} a month equivalent${q.minimumApplies ? ", minimum fee applies" : ""}) + onboarding from ${formatGBP(q.onboardingFrom)} = first-year estimate ${formatGBP(q.firstYear)}`;
 }
 
 export function buildSchoolHrEnquiryEmail(enquiry: SchoolHrEnquiry, submittedAt: Date) {
   const interestLabel = INTEREST_LABELS[enquiry.interest];
-  const shortInterest =
-    enquiry.interest === "essentials"
-      ? "Essentials"
-      : enquiry.interest === "standard"
-        ? "Standard"
-        : enquiry.interest === "optional"
-          ? "Optional modules"
-          : "General";
+  const shortInterest = SHORT_INTEREST[enquiry.interest];
   const subject = `CatchZone School HR — Demonstration request (${shortInterest}) — ${enquiry.name} (${enquiry.organisation})`;
   const when = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "full",
@@ -31,13 +43,22 @@ export function buildSchoolHrEnquiryEmail(enquiry: SchoolHrEnquiry, submittedAt:
     timeZone: "Europe/London",
   }).format(submittedAt);
 
+  const plan = isSchoolHrPlanId(enquiry.interest) ? SCHOOL_HR_PLANS[enquiry.interest] : null;
   const rows: [string, string][] = [
     ["Request", "School demonstration / enquiry"],
-    ["Interest", interestLabel],
+    [
+      "Interest",
+      plan
+        ? `${interestLabel}, billed annually (minimum ${formatGBP(plan.minimumAnnual)} a year)`
+        : interestLabel,
+    ],
     ["Name", enquiry.name],
     ["Business email", enquiry.email],
     ["School / organisation", enquiry.organisation],
   ];
+  if (enquiry.staff) rows.push(["Number of staff", String(enquiry.staff)]);
+  const est = estimate(enquiry);
+  if (est) rows.push(["Calculator estimate", est]);
   const message = enquiry.message || "(No message provided)";
 
   const text = [

@@ -1,7 +1,9 @@
 "use client";
 
+import type { VoiceEnquiryIntent } from "@/data/voice/commercial";
+
 interface VoiceIntentButtonProps {
-  intent: "demonstration" | "requirements";
+  intent: VoiceEnquiryIntent;
   className?: string;
   children: React.ReactNode;
 }

@@ -26,8 +26,8 @@ export function VoiceContact() {
             Let’s make every conversation count.
           </h2>
           <p className="mt-5 max-w-md text-base leading-relaxed text-ink-muted md:text-lg">
-            See CatchZone Voice working with your languages and scenarios, or tell us how your team handles
-            multilingual calls today.
+            See CatchZone Voice working with your languages and scenarios, request a tailored quotation or a paid
+            pilot, or tell us how your team handles multilingual calls today.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <VoiceIntentButton

@@ -1,6 +1,8 @@
 import { ProductLogo } from "@/components/brand/ProductLogo";
 import { HrInterestLink } from "@/components/school-hr/HrInterestLink";
 import { AppWindow, Avatar, StatusPill, btnPrimary, btnSecondary } from "@/components/school-hr/ui";
+import { SCHOOL_HR_PLANS } from "@/lib/schoolHrPricing";
+import { formatGBP } from "@/data/pricing";
 
 /** Decorative staff-portal composition (sample data), hidden from assistive tech. */
 function PortalPreview() {
@@ -94,28 +96,34 @@ export function SchoolHrHero() {
         <div>
           <ProductLogo product="school-hr" priority className="-ml-2 h-auto w-[170px] sm:w-[190px]" />
           <h1 id="hr-hero-title" className="mt-5 font-display text-4xl font-bold leading-[1.04] text-ink sm:text-5xl md:text-6xl lg:text-[3.6rem]">
-            School HR, without the paper chase.
+            Less paperwork. More time for your school.
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-muted md:text-lg">
-            Bring everyday staff requests, approvals and HR administration together in one straightforward platform
-            designed around how schools work.
+            School HR, without the paper chase. Additional hours, leave, TOIL and return-to-work forms — requested,
+            approved and recorded in one straightforward platform designed around how schools work.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-2 rounded-full border border-accent-cyan/30 bg-accent-cyan/[0.07] px-3 py-1.5 font-semibold text-accent-cyan">
               <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
               School HR software
             </span>
-            <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-ink-muted">
-              Packages from £1,800 per school / year
-            </span>
+            <a
+              href="#school-hr-calculator"
+              className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-ink-muted transition-colors hover:text-ink"
+            >
+              From {formatGBP(SCHOOL_HR_PLANS.essentials.perEmployeeMonthly)} per employee / month · billed annually
+            </a>
           </div>
           <div className="mt-9 flex flex-wrap gap-3">
-            <a href="#workflows" className={btnPrimary}>
-              Explore the Workflows
-            </a>
-            <HrInterestLink interest="general" className={btnSecondary}>
+            <HrInterestLink interest="general" className={btnPrimary}>
               Request a School Demonstration
             </HrInterestLink>
+            <a href="#school-hr-calculator" className={btnSecondary}>
+              Calculate Your Licence
+            </a>
+            <a href="#workflows" className="inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-accent-cyan hover:text-ink">
+              Explore the workflows <span aria-hidden="true" className="ml-1">→</span>
+            </a>
           </div>
         </div>
         <PortalPreview />

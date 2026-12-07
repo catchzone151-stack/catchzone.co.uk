@@ -171,7 +171,7 @@ for (const theme of ["dark", "light"]) {
     const requests = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto(`${BASE}/school-hr`, { waitUntil: "networkidle" });
-    check((await page.locator("h1").textContent()).includes("School HR, without the paper chase."), `${theme}: School HR hero headline`);
+    check((await page.locator("h1").textContent()).includes("Less paperwork. More time for your school."), `${theme}: School HR hero headline`);
     const logoSrc = await page.$$eval("main img[alt='CatchZone School HR']", (els) =>
       els.filter((e) => getComputedStyle(e).display !== "none").map((e) => e.getAttribute("src")),
     );
@@ -292,8 +292,8 @@ for (const theme of ["dark", "light"]) {
     const pkgs = page.locator("#packages");
     await pkgs.scrollIntoViewIfNeeded();
     const pkgText = await pkgs.textContent();
-    check(pkgText.includes("£1,800") && pkgText.includes("£3,600") && pkgText.includes("per school / year"), `${theme}: prices £1,800 and £3,600 per school / year`);
-    check(pkgText.includes("final pricing") && !/proposed|pilot and development/i.test(pkgText), `${theme}: one clear pricing qualification, no development-stage labels`);
+    check(pkgText.includes("£1.75") && pkgText.includes("£2.15") && pkgText.includes("per employee / month") && !pkgText.includes("£1,800"), `${theme}: licences £1.75 and £2.15 per employee / month`);
+    check(/Final pricing/.test(pkgText) && !/proposed|pilot and development/i.test(pkgText), `${theme}: one clear pricing qualification, no development-stage labels`);
     check(
       (await pkgs.locator("details").evaluateAll((ds) => ds.every((d) => !d.open))) === true,
       `${theme}: comparison and optional-modules sections start collapsed`,

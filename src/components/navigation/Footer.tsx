@@ -5,7 +5,7 @@ import { BookCallLink } from "@/components/booking/BookCallLink";
 
 export function Footer() {
   return (
-    <footer className="border-t border-line bg-surface">
+    <footer className="border-t border-line bg-surface" data-no-print>
       <div className="shell grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_0.8fr_1fr] lg:gap-8">
         <div className="sm:col-span-2 lg:col-span-1">
           {/* Full logo: the slogan is legible at this size. */}

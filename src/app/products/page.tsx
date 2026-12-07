@@ -6,6 +6,8 @@ import { Reveal } from "@/components/ui/Reveal";
 import { VoiceWaveform } from "@/components/voice/VoiceWaveform";
 import { SchoolHrMiniFlow } from "@/components/products/SchoolHrMiniFlow";
 import { pageMetadata } from "@/lib/seo";
+import { SCHOOL_HR_PLANS } from "@/lib/schoolHrPricing";
+import { formatGBP } from "@/data/pricing";
 
 const title = "Software Products for Organisations | CatchZone";
 const description =
@@ -189,8 +191,10 @@ export default function ProductsPage() {
                 <p className="mono mt-8 text-[11px] uppercase tracking-[0.2em] text-ink-faint">Designed for</p>
                 <Audience items={["School staff", "Line managers", "Headteachers", "Finance & administration"]} />
                 <p className="mt-6 text-sm text-ink-muted">
-                  <span className="font-semibold text-ink">Packages from £1,800 per school / year.</span> Try the
-                  interactive workflows, then book a demonstration for your school.
+                  <span className="font-semibold text-ink">
+                    From {formatGBP(SCHOOL_HR_PLANS.essentials.perEmployeeMonthly)} per employee / month, billed annually.
+                  </span>{" "}
+                  Try the interactive workflows and the licence calculator, then book a demonstration for your school.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <Link

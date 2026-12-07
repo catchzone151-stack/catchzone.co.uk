@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { VOICE_INTENTS, isVoiceIntent, voiceIntentRequest, type VoiceEnquiryIntent } from "@/data/voice/commercial";
 
-type Intent = "demonstration" | "requirements";
+type Intent = VoiceEnquiryIntent;
 type Status =
   | { kind: "idle" }
   | { kind: "sending" }
@@ -13,10 +14,7 @@ type Status =
 const CONTACT_EMAIL = "info@catchzone.co.uk";
 
 function buildMailto(intent: Intent, fields: Record<string, string>): string {
-  const subject =
-    intent === "demonstration"
-      ? "CatchZone Voice — demonstration request"
-      : "CatchZone Voice — requirements";
+  const subject = `CatchZone Voice — ${voiceIntentRequest(intent).toLowerCase()}`;
   const body = [
     `Name: ${fields.name ?? ""}`,
     `Business email: ${fields.email ?? ""}`,
@@ -43,11 +41,14 @@ export function VoiceEnquiryForm() {
   // Resend Idempotency-Key prevents a duplicate email. Reset after a successful send.
   const submissionId = useRef<string | null>(null);
 
-  // The section's two call-to-action buttons set the intent and focus the form.
+  // Call-to-action buttons set the intent and focus the form; links from other
+  // pages (pricing, CatchZone Connect) can pass `?intent=quote` and so on.
   useEffect(() => {
+    const fromQuery = new URLSearchParams(window.location.search).get("intent");
+    if (isVoiceIntent(fromQuery)) setIntent(fromQuery);
     const onIntent = (e: Event) => {
       const next = (e as CustomEvent<Intent>).detail;
-      if (next === "demonstration" || next === "requirements") setIntent(next);
+      if (isVoiceIntent(next)) setIntent(next);
       formRef.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus();
     };
     window.addEventListener("cz-voice-intent", onIntent);
@@ -151,12 +152,7 @@ export function VoiceEnquiryForm() {
       <fieldset>
         <legend className="mono text-[11px] uppercase tracking-[0.2em] text-ink-faint">I’d like to</legend>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {(
-            [
-              ["demonstration", "Book a demonstration"],
-              ["requirements", "Discuss our requirements"],
-            ] as const
-          ).map(([value, label]) => (
+          {VOICE_INTENTS.map(({ id: value, label }) => (
             <label
               key={value}
               className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 text-sm transition-colors ${
@@ -248,7 +244,13 @@ export function VoiceEnquiryForm() {
           disabled={status.kind === "sending"}
           className="min-h-[48px] rounded-full bg-ink px-7 text-sm font-semibold text-void transition-colors hover:bg-accent-cyan disabled:opacity-60"
         >
-          {status.kind === "sending" ? "Sending…" : intent === "demonstration" ? "Request demonstration" : "Send message"}
+          {status.kind === "sending"
+            ? "Sending…"
+            : intent === "demonstration"
+              ? "Request demonstration"
+              : intent === "quote"
+                ? "Request quotation"
+                : "Send message"}
         </button>
       </div>
     </form>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildVoiceEnquiryEmail, type VoiceEnquiry, type VoiceEnquiryIntent } from "@/lib/email/voiceEnquiryEmail";
 import { EMAIL_RE, cleanLine, clientIp, createRateLimiter, deliverToInbox, formRequestGuard } from "@/lib/email/inboxDelivery";
+import { VOICE_INTENT_IDS } from "@/data/voice/commercial";
 
 /**
  * CatchZone Voice enquiries → the CatchZone inbox via Resend, through the
@@ -12,7 +13,7 @@ import { EMAIL_RE, cleanLine, clientIp, createRateLimiter, deliverToInbox, formR
 export const dynamic = "force-dynamic";
 
 const MAX_LEN = { name: 120, email: 200, company: 160, message: 3000 };
-const INTENTS = new Set<VoiceEnquiryIntent>(["demonstration", "requirements"]);
+const INTENTS = new Set<VoiceEnquiryIntent>(VOICE_INTENT_IDS);
 const isRateLimited = createRateLimiter(10 * 60 * 1000, 5);
 
 function fail(reason: string, status: number) {

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { buildSchoolHrEnquiryEmail, type SchoolHrEnquiry } from "@/lib/email/schoolHrEnquiryEmail";
 import { EMAIL_RE, cleanLine, clientIp, createRateLimiter, deliverToInbox, formRequestGuard } from "@/lib/email/inboxDelivery";
-import type { Interest } from "@/data/schoolHr";
+import { INTEREST_LABELS, type Interest } from "@/data/schoolHr";
+import { parseHeadcount } from "@/lib/schoolHrPricing";
 
 /**
  * CatchZone School HR demonstration requests → the CatchZone inbox via Resend,
@@ -13,7 +14,7 @@ import type { Interest } from "@/data/schoolHr";
 export const dynamic = "force-dynamic";
 
 const MAX_LEN = { name: 120, email: 200, organisation: 160, message: 3000 };
-const INTERESTS = new Set<Interest>(["essentials", "standard", "optional", "general"]);
+const INTERESTS = new Set<Interest>(Object.keys(INTEREST_LABELS) as Interest[]);
 const isRateLimited = createRateLimiter(10 * 60 * 1000, 5);
 
 function fail(reason: string, status: number) {
@@ -36,12 +37,22 @@ export async function POST(request: Request) {
   // Honeypot (same autofill-safe name as the other site forms): accept silently, never send.
   if (raw.cz_hp) return NextResponse.json({ ok: true });
 
+  // Optional staff number carried from the licence calculator: a whole number
+  // within the calculator's range, or absent. Anything else is rejected.
+  let staff: number | undefined;
+  if (raw.staff !== undefined && raw.staff !== null && String(raw.staff).trim() !== "") {
+    const parsed = parseHeadcount(String(raw.staff).slice(0, 12));
+    if (!parsed.ok) return fail("invalid_staff", 400);
+    staff = parsed.value;
+  }
+
   const enquiry: SchoolHrEnquiry = {
     interest: typeof raw.interest === "string" && INTERESTS.has(raw.interest as Interest) ? (raw.interest as Interest) : "general",
     name: cleanLine(raw.name, MAX_LEN.name),
     email: cleanLine(raw.email, MAX_LEN.email),
     organisation: cleanLine(raw.organisation, MAX_LEN.organisation),
     message: typeof raw.message === "string" ? raw.message.trim().slice(0, MAX_LEN.message) : "",
+    staff,
   };
 
   if (!enquiry.name || !enquiry.organisation || !EMAIL_RE.test(enquiry.email)) {

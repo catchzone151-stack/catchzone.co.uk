@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { INTEREST_LABELS, type Interest } from "@/data/schoolHr";
 import { HR_INTEREST_EVENT } from "@/components/school-hr/HrInterestLink";
+import { HR_QUOTE_EVENT, type HrQuoteDetail } from "@/components/school-hr/SchoolHrCalculator";
+import { HEADCOUNT_MESSAGES, isSchoolHrPlanId, parseHeadcount, schoolHrQuote } from "@/lib/schoolHrPricing";
+import { formatGBP } from "@/data/pricing";
 
 type Status =
   | { kind: "idle" }
@@ -25,6 +28,7 @@ function buildMailto(fields: Record<string, string>, interest: Interest): string
     `School / organisation: ${fields.organisation ?? ""}`,
     `Business email: ${fields.email ?? ""}`,
     `Interest: ${INTEREST_LABELS[interest]}`,
+    ...(fields.staff ? [`Number of staff: ${fields.staff}`] : []),
     "",
     fields.message ?? "",
   ].join("\n");
@@ -32,12 +36,15 @@ function buildMailto(fields: Record<string, string>, interest: Interest): string
 }
 
 /**
- * School HR demonstration request. Never reports success unless the server
- * confirms Resend accepted the email; otherwise offers a pre-filled email.
- * The package/interest is carried in from pricing and module buttons.
+ * School HR demonstration / quotation request. Never reports success unless
+ * the server confirms Resend accepted the email; otherwise offers a
+ * pre-filled email. The package/interest is carried in from pricing and
+ * module buttons, and the licence calculator also carries the staff number
+ * (in place via an event, or via `?interest=&staff=` without JavaScript).
  */
 export function SchoolHrEnquiryForm() {
   const [interest, setInterest] = useState<Interest>("general");
+  const [staff, setStaff] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
@@ -45,16 +52,36 @@ export function SchoolHrEnquiryForm() {
   const submissionId = useRef<string | null>(null);
 
   useEffect(() => {
-    const fromQuery = new URLSearchParams(window.location.search).get("interest");
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get("interest");
     if (isInterest(fromQuery)) setInterest(fromQuery);
+    const staffQuery = parseHeadcount(params.get("staff") ?? "");
+    if (staffQuery.ok) setStaff(String(staffQuery.value));
+    const focusName = () =>
+      window.setTimeout(() => formRef.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus({ preventScroll: true }), 450);
     const onInterest = (e: Event) => {
       const next = (e as CustomEvent<Interest>).detail;
       if (isInterest(next)) setInterest(next);
-      window.setTimeout(() => formRef.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus({ preventScroll: true }), 450);
+      focusName();
+    };
+    const onQuote = (e: Event) => {
+      const { plan, staff: n } = (e as CustomEvent<HrQuoteDetail>).detail ?? {};
+      if (isInterest(plan)) setInterest(plan);
+      const parsed = parseHeadcount(String(n ?? ""));
+      if (parsed.ok) setStaff(String(parsed.value));
+      focusName();
     };
     window.addEventListener(HR_INTEREST_EVENT, onInterest);
-    return () => window.removeEventListener(HR_INTEREST_EVENT, onInterest);
+    window.addEventListener(HR_QUOTE_EVENT, onQuote);
+    return () => {
+      window.removeEventListener(HR_INTEREST_EVENT, onInterest);
+      window.removeEventListener(HR_QUOTE_EVENT, onQuote);
+    };
   }, []);
+
+  const staffParsed = staff.trim() ? parseHeadcount(staff) : null;
+  const staffError = staffParsed && !staffParsed.ok ? HEADCOUNT_MESSAGES[staffParsed.reason] : null;
+  const quote = staffParsed?.ok && isSchoolHrPlanId(interest) ? schoolHrQuote(interest, staffParsed.value) : null;
 
   useEffect(() => {
     if (status.kind !== "idle" && status.kind !== "sending") statusRef.current?.focus();
@@ -66,6 +93,10 @@ export function SchoolHrEnquiryForm() {
     const form = e.currentTarget;
     if (!form.checkValidity()) {
       form.reportValidity();
+      return;
+    }
+    if (staffError) {
+      form.querySelector<HTMLInputElement>("input[name=staff]")?.focus();
       return;
     }
     const data = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
@@ -92,12 +123,15 @@ export function SchoolHrEnquiryForm() {
         setStatus({ kind: "sent" });
         submissionId.current = null;
         form.reset();
+        setStaff("");
         return;
       }
       if (json.reason !== "send_failed") submissionId.current = null;
       if (json.reason === "unconfigured") setStatus({ kind: "unconfigured", mailto });
       else if (json.reason === "missing_fields")
         setStatus({ kind: "error", message: "Please add your name, school or organisation, and a valid email address.", mailto });
+      else if (json.reason === "invalid_staff")
+        setStatus({ kind: "error", message: "Please check the number of staff — a whole number, or leave it blank.", mailto });
       else if (json.reason === "rate_limited")
         setStatus({ kind: "error", message: "Too many messages in a short time. Please try again shortly or email us directly.", mailto });
       else setStatus({ kind: "error", message: "Your request couldn’t be sent. Please try again or email us directly.", mailto });
@@ -173,6 +207,30 @@ export function SchoolHrEnquiryForm() {
             ))}
           </select>
         </label>
+        <div className="sm:col-span-2">
+          <label className="block text-sm font-medium text-ink" htmlFor="hr-staff">
+            Number of staff <span className="font-normal text-ink-faint">(optional)</span>
+          </label>
+          <input
+            id="hr-staff"
+            name="staff"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={7}
+            value={staff}
+            onChange={(e) => setStaff(e.target.value)}
+            aria-invalid={Boolean(staffError)}
+            aria-describedby="hr-staff-note"
+            className={`${inputClass} max-w-[220px]`}
+          />
+          <p id="hr-staff-note" aria-live="polite" className={`mt-2 text-xs leading-relaxed ${staffError ? "text-red-400" : "text-ink-faint"}`}>
+            {staffError ??
+              (quote
+                ? `${quote.plan.name} estimate: ${formatGBP(quote.annual)} a year + onboarding from ${formatGBP(quote.onboardingFrom)} (first year ${formatGBP(quote.firstYear)}). Published list prices — your quotation confirms the final figure.`
+                : "Helps us prepare an accurate quotation. Teaching, support and office staff.")}
+          </p>
+        </div>
         <label className="block text-sm font-medium text-ink sm:col-span-2">
           Brief message <span className="font-normal text-ink-faint">(optional)</span>
           <textarea
@@ -215,7 +273,7 @@ export function SchoolHrEnquiryForm() {
           disabled={status.kind === "sending"}
           className="min-h-[48px] rounded-full bg-ink px-7 text-sm font-semibold text-void transition-colors hover:bg-accent-cyan disabled:opacity-60"
         >
-          {status.kind === "sending" ? "Sending…" : "Request a demonstration"}
+          {status.kind === "sending" ? "Sending…" : quote ? "Request a quotation" : "Request a demonstration"}
         </button>
       </div>
     </form>

@@ -95,27 +95,30 @@ await test("no invented personal details (locations, employers, degrees, social 
 console.log("\nApp availability");
 
 const bySlug = Object.fromEntries(projects.map((p) => [p.slug, p]));
-await test("IslamQuest and Rawdah Cycle: live on Google Play AND the App Store (owner-supplied URLs)", () => {
+await test("IslamQuest and Rawdah Cycle: live on Google Play AND the App Store (UK App Store links)", () => {
   assert.equal(bySlug.islamquest.playStoreUrl, "https://play.google.com/store/apps/details?id=com.islamquest.app");
   assert.equal(bySlug.islamquest.appStoreUrl, "https://apps.apple.com/gb/app/islamquest/id6786728172");
   assert.equal(bySlug["rawdah-cycle"].playStoreUrl, "https://play.google.com/store/apps/details?id=com.catchzone.rawdahcycle");
-  assert.equal(bySlug["rawdah-cycle"].appStoreUrl, "https://apps.apple.com/us/app/rawdah-islamic-period-tracker/id6816722339");
-  for (const s of ["islamquest", "rawdah-cycle"]) assert.equal(bySlug[s].statusLabel, "Live on Google Play and the App Store");
+  assert.equal(bySlug["rawdah-cycle"].appStoreUrl, "https://apps.apple.com/gb/app/rawdah-islamic-period-tracker/id6816722339");
+  assert.equal(bySlug.islamquest.statusLabel, "Live on Google Play and the App Store");
+  assert.equal(bySlug["rawdah-cycle"].statusLabel, "Free · Live on Google Play and the App Store");
+  assert.match(bySlug["rawdah-cycle"].shortDescription, /completely free/i);
 });
 
-await test("Lumi and CSCS: Google Play only, iOS planned for December 2026, no App Store URL", () => {
+await test("Lumi and CSCS: Google Play only, 'iOS coming soon', no App Store URL", () => {
   for (const s of ["lumi", "cscs"]) {
     assert.ok(bySlug[s].playStoreUrl?.startsWith("https://play.google.com/store/apps/details?id="));
     assert.equal(bySlug[s].appStoreUrl, undefined);
-    assert.match(bySlug[s].statusLabel, /iOS planned for December 2026/);
+    assert.equal(bySlug[s].statusLabel, "Live on Google Play · iOS coming soon");
+    assert.equal(bySlug[s].iosNote, "iOS coming soon");
   }
 });
 
-await test("no outdated 'October 2026' / 'iOS coming' wording anywhere in src", () => {
+await test("no dated iOS promises ('October 2026', 'planned for December 2026') anywhere in src", () => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   for (const f of walk(path.join(root, "src")).filter((f) => /\.(tsx?|mdx?)$/.test(f))) {
     const t = fs.readFileSync(f, "utf8");
-    assert.ok(!/October 2026|iOS coming/i.test(t), path.relative(root, f));
+    assert.ok(!/October 2026|iOS planned for/i.test(t), path.relative(root, f));
   }
 });
 

@@ -38,8 +38,11 @@
   --ease-precise: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* Light theme: premium off-white surfaces, dark ink, deeper teal for legible accents. */
-[data-theme="light"] {
+/* Light theme: premium off-white surfaces, dark ink, deeper teal for legible accents.
+ * `.paper-sheet` (the printable product overviews) always uses these tokens,
+ * so an overview reads as a light document on screen and on paper in either theme. */
+[data-theme="light"],
+.paper-sheet {
   /* pearl white / soft blue-grey */
   --void-rgb: 247 248 246;
   --surface-rgb: 242 245 246;
@@ -702,4 +705,45 @@ html .text-accent-iris {
   accent-color: rgb(var(--accent-cyan-rgb));
   height: 1.75rem;
   cursor: pointer;
+}
+
+
+/* ── Printable overviews ──────────────────────────────────────────────────
+ * /school-hr/overview and /voice/overview print (or save as PDF) as a clean
+ * light document: site chrome, launchers and effects are removed. */
+.paper-sheet {
+  background: rgb(var(--surface-raised-rgb));
+  color: var(--ink);
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  [data-no-print],
+  .grain-overlay,
+  .skip-link {
+    display: none !important;
+  }
+  .paper-sheet {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    background: #fff !important;
+  }
+  .paper-sheet a {
+    text-decoration: none;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+  }
+  .print-page-pad {
+    padding: 0 !important;
+  }
 }

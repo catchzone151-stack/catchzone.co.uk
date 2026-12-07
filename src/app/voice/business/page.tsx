@@ -7,6 +7,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { LANGUAGE_COUNT } from "@/data/voice/languages";
 import { jsonLd, pageMetadata } from "@/lib/seo";
 import { VoiceDemoCta } from "@/components/voice/VoiceDemoCta";
+import { VOICE_PRICING_NOTE, VOICE_START_OPTIONS } from "@/data/voice/commercial";
 
 const title = "Voice Translation for Contact Centres | CatchZone Voice";
 const description =
@@ -72,6 +73,14 @@ const FAQS = [
     a: "Possibly — it depends on your platform. Integration is planned case by case and may involve approved APIs, embedded interfaces or supported audio-routing arrangements. Every integration is subject to a technical assessment and implementation work; we don’t offer a universal plug-in for all telephony systems.",
   },
   {
+    q: "How much does CatchZone Voice cost?",
+    a: `${VOICE_PRICING_NOTE} A demonstration and a short conversation about your call types are enough for us to prepare one.`,
+  },
+  {
+    q: "Can we run a pilot first?",
+    a: "Yes. A paid business pilot runs with a small group of your advisers, your languages and your call types, with its scope, duration and success measures agreed in writing before it starts.",
+  },
+  {
     q: "Is the live demo the full product?",
     a: "No. The public demo is a short, single-person trial of live translation in your browser. A guided demonstration shows CatchZone Voice in a realistic two-person adviser and customer conversation, using your languages and scenarios.",
   },
@@ -120,7 +129,7 @@ export default function VoiceBusinessPage() {
               CatchZone Voice · For customer service teams
             </p>
             <h1 className="mt-5 max-w-3xl font-display text-4xl font-bold leading-[1.04] text-ink sm:text-5xl md:text-6xl">
-              Built for multilingual customer service.
+              Your advisers. Any supported language. One conversation.
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-muted md:text-lg">
               Real-time voice translation that helps your advisers understand callers and be understood — so
@@ -131,13 +140,24 @@ export default function VoiceBusinessPage() {
                 intent="demonstration"
                 className="min-h-[48px] rounded-full bg-ink px-6 text-sm font-semibold text-void transition-colors hover:bg-accent-cyan"
               >
-                Book a Demonstration
+                Book a Live Demonstration
               </VoiceIntentButton>
+              <VoiceIntentButton
+                intent="quote"
+                className="min-h-[48px] rounded-full border border-white/15 px-6 text-sm font-semibold text-ink transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan"
+              >
+                Request a Tailored Quotation
+              </VoiceIntentButton>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
               <VoiceDemoCta
                 bookLabel="Explore the Conversation Studio"
                 bookHref="/voice#studio"
-                className="group inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/15 px-6 text-sm font-semibold text-ink transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan"
+                className="group inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-accent-cyan transition-colors hover:text-ink"
               />
+              <a href="#ways-to-start" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink-muted transition-colors hover:text-ink">
+                Pilots, integration and overview <span aria-hidden="true" className="ml-1.5">↓</span>
+              </a>
             </div>
           </div>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">
@@ -253,6 +273,43 @@ export default function VoiceBusinessPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* Ways to start — commercial routes in (no public prices) */}
+      <section id="ways-to-start" aria-labelledby="ways-title" className="scroll-mt-24 border-t border-line py-20 md:py-28">
+        <div className="shell">
+          <Reveal className="max-w-2xl">
+            <p className="mono text-xs uppercase tracking-[0.25em] text-accent-cyan">Ways to start</p>
+            <h2 id="ways-title" className="mt-4 font-display text-3xl font-bold leading-tight text-ink sm:text-4xl">
+              From first demonstration to your contact centre.
+            </h2>
+            <p className="mt-5 text-base leading-relaxed text-ink-muted">{VOICE_PRICING_NOTE}</p>
+          </Reveal>
+          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {VOICE_START_OPTIONS.map((o, i) => (
+              <li key={o.id} className="flex flex-col rounded-2xl border border-white/10 bg-surface p-6">
+                <span className="mono text-xs text-accent-cyan">{String(i + 1).padStart(2, "0")}</span>
+                <h3 className="mt-3 font-display text-xl font-bold text-ink">{o.title}</h3>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">{o.body}</p>
+                {"intent" in o ? (
+                  <VoiceIntentButton
+                    intent={o.intent}
+                    className="mt-5 inline-flex min-h-[44px] items-center self-start text-sm font-semibold text-accent-cyan transition-colors hover:text-ink"
+                  >
+                    {o.cta} <span aria-hidden="true" className="ml-1.5">→</span>
+                  </VoiceIntentButton>
+                ) : (
+                  <Link
+                    href={o.href}
+                    className="mt-5 inline-flex min-h-[44px] items-center self-start text-sm font-semibold text-accent-cyan transition-colors hover:text-ink"
+                  >
+                    {o.cta} <span aria-hidden="true" className="ml-1.5">→</span>
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

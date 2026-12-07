@@ -6,19 +6,35 @@
  * Accuracy rules:
  * - Never claim a school uses it, multi-school deployment, or that every
  *   module is operational. Optional modules are "Planned" or "Scoped on request".
- * - Prices: Essentials £1,800 and Standard £3,600 per school / year; final
- *   pricing follows each school's agreed scope and terms (stated once).
+ * - Prices: per employee per month, billed annually, with a minimum annual
+ *   fee per school (Essentials £1.75 / min £600; Standard £2.15 / min £750)
+ *   and onboarding from £350 — all from `src/lib/schoolHrPricing.ts`, the
+ *   single source shared with the calculator, /pricing, CatchZone Connect
+ *   and the enquiry email. Trusts, switching and multi-school arrangements
+ *   use the approved tailored wording; no confidential arrangements here.
  * - No payroll engine, no claimed EPM/IRIS integration, no certifications,
  *   no customer names, no invented metrics.
  * - People, numbers and records shown in the product previews are sample data.
  */
 
+import { SCHOOL_HR_ONBOARDING_FROM, SCHOOL_HR_PLANS, SCHOOL_HR_TAILORED_NOTE } from "@/lib/schoolHrPricing";
+import { formatGBP } from "@/data/pricing";
+
+const ESS = SCHOOL_HR_PLANS.essentials;
+const STD = SCHOOL_HR_PLANS.standard;
+
 export type PackageId = "essentials" | "standard";
-export type Interest = PackageId | "optional" | "general";
+export type Interest = PackageId | "trust" | "optional" | "general";
+
+/** "£1.75 per employee / month" — short enough for the form's select on a phone. */
+function licenceLabel(id: PackageId): string {
+  return `${formatGBP(SCHOOL_HR_PLANS[id].perEmployeeMonthly)} per employee / month`;
+}
 
 export const INTEREST_LABELS: Record<Interest, string> = {
-  essentials: "Essentials — £1,800 per school / year",
-  standard: "Standard — £3,600 per school / year",
+  essentials: `Essentials — ${licenceLabel("essentials")}`,
+  standard: `Standard — ${licenceLabel("standard")}`,
+  trust: "Academy trust or several schools",
   optional: "Optional modules",
   general: "Not sure yet — a general demonstration",
 };
@@ -26,8 +42,11 @@ export const INTEREST_LABELS: Record<Interest, string> = {
 export interface Package {
   id: PackageId;
   name: string;
+  /** Per-employee monthly rate, e.g. "£1.75". */
   price: string;
   period: string;
+  /** Billing basis and minimum, e.g. "Billed annually · minimum £600 a year". */
+  billing: string;
   positioning: string;
   note: string;
   inherits?: string;
@@ -38,8 +57,9 @@ export const PACKAGES: Package[] = [
   {
     id: "essentials",
     name: "Essentials",
-    price: "£1,800",
-    period: "per school / year",
+    price: formatGBP(ESS.perEmployeeMonthly),
+    period: "per employee / month",
+    billing: `Billed annually · minimum ${formatGBP(ESS.minimumAnnual)} a year`,
     positioning: "Everyday staff requests, approvals and essential school HR administration.",
     note: "Recommended start",
     features: [
@@ -59,8 +79,9 @@ export const PACKAGES: Package[] = [
   {
     id: "standard",
     name: "Standard",
-    price: "£3,600",
-    period: "per school / year",
+    price: formatGBP(STD.perEmployeeMonthly),
+    period: "per employee / month",
+    billing: `Billed annually · minimum ${formatGBP(STD.minimumAnnual)} a year`,
     positioning: "Everything in Essentials, plus staff records, documents, training, onboarding and enhanced administration.",
     note: "Extended HR features",
     inherits: "Everything in Essentials, plus",
@@ -434,6 +455,18 @@ export const FAQS: { q: string; a: string }[] = [
   {
     q: "What does Standard add?",
     a: "Staff directory, employment information, document storage, policies and acknowledgements, training and CPD tracking with reminders, onboarding and leaver checklists, enhanced administration and more detailed reporting. Feature availability and timescales are confirmed with your school during scoping, before any commitment.",
+  },
+  {
+    q: "How is School HR priced?",
+    a: `Per employee per month, billed annually: Essentials is ${formatGBP(ESS.perEmployeeMonthly)} and Standard ${formatGBP(STD.perEmployeeMonthly)} per employee per month, with a minimum annual fee of ${formatGBP(ESS.minimumAnnual)} and ${formatGBP(STD.minimumAnnual)} respectively. Count everyone who will use the system — teaching, support and office staff. Basic onboarding is separate, from ${formatGBP(SCHOOL_HR_ONBOARDING_FROM)}, to set the system up with your school’s roles and approval routes. The licence calculator on this page shows the annual, monthly-equivalent and first-year figures.`,
+  },
+  {
+    q: "Do you offer arrangements for academy trusts or schools switching systems?",
+    a: `Yes. ${SCHOOL_HR_TAILORED_NOTE}`,
+  },
+  {
+    q: "How is the licence invoiced?",
+    a: "Annually in advance, by invoice — there is no online card payment. Onboarding is invoiced separately. Licence terms, renewal and the agreed scope are set out in a written proposal before any commitment.",
   },
   {
     q: "Can we add further modules?",

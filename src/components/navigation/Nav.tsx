@@ -27,7 +27,7 @@ export function Nav() {
   }, [pathname]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-nav">
+    <header className="fixed inset-x-0 top-0 z-nav" data-no-print>
       <div
         className={`site-header-bar shell flex h-20 items-center justify-between transition-[background-color,border-color,backdrop-filter] duration-500 ${
           scrolled
