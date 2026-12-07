@@ -5,7 +5,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import type { MotionValue } from "motion/react";
 import * as THREE from "three";
-import { journeyView, range } from "@/lib/three/journeyTimeline";
+import { captionCrowd, journeyView, range } from "@/lib/three/journeyTimeline";
+import type { CaptionArea } from "@/lib/three/journeyCaption";
 import {
   Floor,
   FloorLights,
@@ -21,6 +22,7 @@ import { useSiteTheme } from "@/lib/theme/useSiteTheme";
 
 type Progress = MotionValue<number>;
 type PointerRef = React.MutableRefObject<{ x: number; y: number }>;
+type CaptionRef = { readonly current: CaptionArea };
 
 const DEG = Math.PI / 180;
 
@@ -34,7 +36,17 @@ const DEG = Math.PI / 180;
  * pointer while the threshold frames and floor behind slide with it, which
  * reads as depth in front of the screen rather than a flat parallax.
  */
-function CameraRig({ progress, time, pointer }: { progress: Progress; time: Progress; pointer: PointerRef }) {
+function CameraRig({
+  progress,
+  time,
+  pointer,
+  caption,
+}: {
+  progress: Progress;
+  time: Progress;
+  pointer: PointerRef;
+  caption: CaptionRef;
+}) {
   const { camera, size } = useThree();
   const pos = useRef(new THREE.Vector3());
   const target = useRef(new THREE.Vector3());
@@ -46,7 +58,7 @@ function CameraRig({ progress, time, pointer }: { progress: Progress; time: Prog
     const w = size.width;
     const h = size.height;
     const aspect = w / h;
-    const view = journeyView(p, aspect, time.get(), pos.current, target.current);
+    const view = journeyView(p, aspect, time.get(), pos.current, target.current, captionCrowd(caption.current));
 
     const k = 1 - Math.exp(-3 * Math.min(delta, 0.1));
     look.current.x += (pointer.current.x - look.current.x) * k;
@@ -181,11 +193,22 @@ interface JourneyCanvasProps {
   visible: boolean;
   quality: "high" | "balanced";
   pointer: PointerRef;
+  /** Where the stage captions sit on screen, so the product keeps clear of them. */
+  caption: CaptionRef;
   onReady: () => void;
   setRenderer: (fn: (() => void) | null) => void;
 }
 
-export default function JourneyCanvas({ progress, time, visible, quality, pointer, onReady, setRenderer }: JourneyCanvasProps) {
+export default function JourneyCanvas({
+  progress,
+  time,
+  visible,
+  quality,
+  pointer,
+  caption,
+  onReady,
+  setRenderer,
+}: JourneyCanvasProps) {
   // Same scene in both themes; only materials, lines, fog and lighting change.
   const palette = journeyPalette(useSiteTheme());
   return (
@@ -210,7 +233,7 @@ export default function JourneyCanvas({ progress, time, visible, quality, pointe
       {/* keyed: the reflection map is rendered once, so rebuild it on theme change */}
       <StudioEnvironment key={palette.name} intensity={palette.envIntensity} backdrop={palette.envBackground} />
       <FrameBridge setRenderer={setRenderer} />
-      <CameraRig progress={progress} time={time} pointer={pointer} />
+      <CameraRig progress={progress} time={time} pointer={pointer} caption={caption} />
       <Atmosphere progress={progress} />
 
       <Floor reflective={quality === "high"} palette={palette} />
@@ -221,7 +244,7 @@ export default function JourneyCanvas({ progress, time, visible, quality, pointe
       <GuideNode progress={progress} time={time} palette={palette} />
       <ShipLayer progress={progress} palette={palette} />
       <Suspense fallback={null}>
-        <Payload progress={progress} time={time} palette={palette} />
+        <Payload progress={progress} time={time} palette={palette} caption={caption} />
         <SceneReady onReady={onReady} />
       </Suspense>
       <RepaintOn value={palette} />

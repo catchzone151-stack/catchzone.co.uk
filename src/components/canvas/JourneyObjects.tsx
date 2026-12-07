@@ -21,10 +21,13 @@ import {
   SHIP_SWEEP,
   applyPose,
   approachAt,
+  captionCrowd,
   clamp01,
   compactFactor,
+  deviceShape,
   ease,
   foregroundAt,
+  foregroundNdc,
   fragmentsVisibleAt,
   range,
   shipOrbitAt,
@@ -40,12 +43,15 @@ import {
   type Vec3,
 } from "@/lib/three/journeyTimeline";
 import { OPENING, timeAtProgress } from "@/lib/three/journeyPlayback";
+import type { CaptionArea } from "@/lib/three/journeyCaption";
 import { createScreenMaterial, createWireTexture } from "@/lib/three/journeyScreens";
 import type { JourneyPalette } from "@/lib/three/journeyPalette";
 
 type Progress = MotionValue<number>;
 /** Playback clock in seconds (frozen while paused or off screen). */
 type Clock = MotionValue<number>;
+/** The stage caption's place on screen, measured by the page (see CaptionArea). */
+type CaptionRef = { readonly current: CaptionArea };
 
 /* ------------------------------------------------------------------ */
 /* Shared geometry helpers                                              */
@@ -584,20 +590,6 @@ function useDeviceMaterial(palette: JourneyPalette) {
   return useDisposable(mat);
 }
 
-interface DeviceShape {
-  w: number;
-  h: number;
-  depth: number;
-  radius: number;
-}
-
-function deviceShape(spec: ScreenSpec): DeviceShape {
-  const [w, h] = spec.size;
-  if (spec.id === "phone") return { w: w + 0.06, h: h + 0.075, depth: 0.07, radius: 0.085 };
-  if (spec.id === "tablet") return { w: w + 0.09, h: h + 0.09, depth: 0.055, radius: 0.075 };
-  return { w: w + 0.07, h: h + 0.07, depth: 0.05, radius: 0.04 };
-}
-
 /**
  * The physical device that forms around a screen during BUILD: the shell
  * slides in from behind as its construction outline fades, and the
@@ -838,6 +830,7 @@ const _fly = {
   to: new THREE.Quaternion(),
   turn: new THREE.Quaternion(),
   euler: new THREE.Euler(),
+  ndc: [0, 0] as [number, number],
 };
 
 function ScreenRig({
@@ -847,6 +840,7 @@ function ScreenRig({
   time,
   index,
   palette,
+  caption,
 }: {
   spec: ScreenSpec;
   ui: THREE.Texture;
@@ -854,6 +848,7 @@ function ScreenRig({
   time: Clock;
   index: number;
   palette: JourneyPalette;
+  caption: CaptionRef;
 }) {
   const group = useRef<THREE.Group>(null);
   const camera = useThree((s) => s.camera);
@@ -899,11 +894,13 @@ function ScreenRig({
 
     // BUILD: the tablet and phone leave the platform and come toward the
     // viewer, into a spot composed for the camera of that moment (so the
-    // camera's own drift still gives true parallax), then return to dock.
+    // camera's own drift still gives true parallax) and clear of the
+    // caption on this layout, then return to dock.
     const f = flight ? foregroundAt(p, flight.delay) : 0;
     if (flight && f > 0) {
       const place = aspect >= 1 ? flight.wide : flight.tall;
-      viewPoint(FOREGROUND_REF_P, aspect, place.ndc, place.dist, _fly.target, _fly.eye);
+      foregroundNdc(spec.id, aspect, caption.current, _fly.ndc);
+      viewPoint(FOREGROUND_REF_P, aspect, _fly.ndc, place.dist, _fly.target, _fly.eye, captionCrowd(caption.current));
       trackVec(ANCHOR_KEYS, p, _fly.anchor, ease.inOut);
       _fly.target.sub(_fly.anchor);
       _fly.eye.sub(_fly.anchor);
@@ -1141,7 +1138,17 @@ function ShipOrbit({ progress, palette }: { progress: Progress; palette: Journey
 /* Payload root                                                         */
 /* ------------------------------------------------------------------ */
 
-export function Payload({ progress, time, palette }: { progress: Progress; time: Clock; palette: JourneyPalette }) {
+export function Payload({
+  progress,
+  time,
+  palette,
+  caption,
+}: {
+  progress: Progress;
+  time: Clock;
+  palette: JourneyPalette;
+  caption: CaptionRef;
+}) {
   const anchor = useRef<THREE.Group>(null);
   const stage = useRef<THREE.Group>(null);
   const textures = useTexture(SCREENS.map((s) => s.texture));
@@ -1166,7 +1173,16 @@ export function Payload({ progress, time, palette }: { progress: Progress; time:
     <group ref={anchor}>
       <ProductMap progress={progress} time={time} palette={palette} />
       {SCREENS.map((spec, i) => (
-        <ScreenRig key={spec.id} spec={spec} ui={textures[i]!} progress={progress} time={time} index={i} palette={palette} />
+        <ScreenRig
+          key={spec.id}
+          spec={spec}
+          ui={textures[i]!}
+          progress={progress}
+          time={time}
+          index={i}
+          palette={palette}
+          caption={caption}
+        />
       ))}
       <group ref={stage}>
         <Plinth progress={progress} palette={palette} />

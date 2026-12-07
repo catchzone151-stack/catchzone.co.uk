@@ -15,6 +15,7 @@ import { useDocumentVisible } from "@/hooks/useDocumentVisible";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { MagneticLink } from "@/components/ui/MagneticLink";
 import { beats } from "@/lib/three/journeyBeats";
+import { OPEN_AREA, type CaptionArea } from "@/lib/three/journeyCaption";
 import { useJourneyPlayback, type JourneyPlayback } from "@/components/sections/useJourneyPlayback";
 
 const JourneyCanvas = dynamic(() => import("@/components/canvas/JourneyCanvas"), {
@@ -142,9 +143,15 @@ function StageCaption({ stage, index, progress }: { stage: Stage; index: number;
 
   return (
     <div
-      // On phones the final caption sits a little higher, so its calls to
-      // action clear the assistant launcher in the bottom-right corner.
-      className={`pointer-events-none absolute inset-x-0 bottom-0 ${isFinal ? "pb-20" : "pb-10"} sm:pb-14 md:landscape:bottom-auto md:landscape:top-1/2 md:landscape:-translate-y-1/2 md:landscape:pb-0`}
+      // A column beside the scene on wide screens, a band along the bottom
+      // otherwise. On phones the final caption sits a little higher, so its
+      // calls to action clear the assistant launcher in the bottom-right
+      // corner. Short landscape screens (phones on their side) always use the
+      // column, centred below the fixed header with compact type, like the
+      // hero headline there. The scene reads this layout (see the caption
+      // measurement in CinematicJourney) to keep its devices clear of it.
+      className={`pointer-events-none absolute inset-x-0 bottom-0 ${isFinal ? "pb-20" : "pb-10"} sm:pb-14 md:landscape:bottom-auto md:landscape:top-1/2 md:landscape:-translate-y-1/2 md:landscape:pb-0 landscape:[@media(max-height:500px)]:bottom-auto landscape:[@media(max-height:500px)]:top-[calc(50%+2.5rem)] landscape:[@media(max-height:500px)]:-translate-y-1/2 landscape:[@media(max-height:500px)]:pb-0`}
+      data-journey-caption={stage.label.toLowerCase()}
     >
       <motion.div
         className="shell"
@@ -152,17 +159,22 @@ function StageCaption({ stage, index, progress }: { stage: Stage; index: number;
         data-journey-stage={stage.label.toLowerCase()}
         data-shown={shown ? "true" : "false"}
       >
-        <div className="max-w-sm md:max-w-md md:landscape:max-w-[21rem] xl:landscape:max-w-md">
+        <div
+          className="max-w-sm md:max-w-md md:landscape:max-w-[21rem] xl:landscape:max-w-md landscape:[@media(max-height:500px)]:max-w-[21rem]"
+          data-journey-column=""
+        >
           <StageLabel index={index} label={stage.label} />
-          <h2 className="mt-5 font-display text-3xl font-bold leading-[1.05] text-ink md:text-4xl xl:text-5xl">
+          <h2 className="mt-5 font-display text-3xl font-bold leading-[1.05] text-ink md:text-4xl xl:text-5xl [@media(max-height:500px)]:mt-3 [@media(max-height:500px)]:text-2xl">
             {stage.heading}
           </h2>
-          <p className="mt-5 text-base leading-relaxed text-ink-muted">{stage.body}</p>
+          <p className="mt-5 text-base leading-relaxed text-ink-muted [@media(max-height:500px)]:mt-3 [@media(max-height:500px)]:text-sm">
+            {stage.body}
+          </p>
           {stage.link && (
             <Link
               href={stage.link.href}
               inert={!shown || undefined}
-              className={`mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent-cyan ${shown ? "pointer-events-auto" : ""}`}
+              className={`mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent-cyan [@media(max-height:500px)]:mt-3 ${shown ? "pointer-events-auto" : ""}`}
             >
               {stage.link.label}
               <span aria-hidden="true">→</span>
@@ -170,7 +182,7 @@ function StageCaption({ stage, index, progress }: { stage: Stage; index: number;
           )}
           {isFinal && (
             <motion.div
-              className={`mt-7 flex flex-wrap items-center gap-4 ${actionsShown ? "pointer-events-auto" : ""}`}
+              className={`mt-7 flex flex-wrap items-center gap-4 [@media(max-height:500px)]:mt-4 ${actionsShown ? "pointer-events-auto" : ""}`}
               style={{ opacity: actionsOpacity, y: actionsY }}
               inert={!actionsShown || undefined}
               data-journey-actions=""
@@ -362,10 +374,12 @@ export function CinematicJourney() {
   const nearView = useInView(containerRef, { margin: "120px 0px 120px 0px" });
   const onScreen = useInView(containerRef, { amount: 0.35 });
   const pointer = useRef({ x: 0, y: 0 });
+  const caption = useRef<CaptionArea>({ ...OPEN_AREA });
 
   const animated = mounted && tier !== "safe" && !failed;
   const playback = useJourneyPlayback({ enabled: animated, active: onScreen && documentVisible });
   const { progress } = playback;
+  const controlsShown = playback.status !== "waiting";
 
   const heroOpacity = useTransform(progress, [beats.heroOut[0], beats.heroOut[1]], [1, 0]);
   const heroY = useTransform(progress, [beats.heroOut[0], beats.heroOut[1]], [0, -48]);
@@ -400,6 +414,35 @@ export function CinematicJourney() {
     };
   }, [finePointer]);
 
+  // BUILD brings devices toward the viewer; they keep clear of the stage
+  // caption, so tell the scene where the caption sits on this layout.
+  useEffect(() => {
+    const section = containerRef.current;
+    const wrap = section?.querySelector<HTMLElement>('[data-journey-caption="build"]');
+    const column = wrap?.querySelector<HTMLElement>("[data-journey-column]");
+    if (!animated || !section || !wrap || !column) return;
+    const measure = () => {
+      const box = section.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const band = wrap.getBoundingClientRect();
+      const area = caption.current;
+      // The band layout is anchored to the bottom edge; the column is centred.
+      area.column = box.bottom - band.bottom > 2;
+      area.right = ((column.getBoundingClientRect().right - box.left) / box.width) * 2 - 1;
+      area.top = 1 - ((band.top - box.top) / box.height) * 2;
+      // Devices also stay under the header and the compact playback controls.
+      let ceiling = document.querySelector("header")?.offsetHeight ?? 0;
+      const controls = section.querySelector<HTMLElement>("[data-journey-controls]");
+      if (controls?.offsetParent) ceiling = Math.max(ceiling, controls.getBoundingClientRect().bottom - box.top);
+      area.ceiling = 1 - (ceiling / box.height) * 2;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(section);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [animated, controlsShown]);
+
   if (mounted && (tier === "safe" || failed)) return <StaticJourney sectionRef={containerRef} />;
 
   return (
@@ -427,6 +470,7 @@ export function CinematicJourney() {
               visible={nearView && documentVisible}
               quality={tier === "high" ? "high" : "balanced"}
               pointer={pointer}
+              caption={caption}
               onReady={playback.markReady}
               setRenderer={playback.setRenderer}
             />
@@ -436,7 +480,7 @@ export function CinematicJourney() {
 
       {/* legibility: left column on desktop, lower band on mobile */}
       <motion.div
-        className="pointer-events-none absolute inset-0 hidden md:landscape:block"
+        className="pointer-events-none absolute inset-0 hidden md:landscape:block landscape:[@media(max-height:500px)]:block"
         style={{
           opacity: scrimOpacity,
           background: "linear-gradient(90deg, rgb(var(--void-rgb) / 0.82) 0%, rgb(var(--void-rgb) / 0.5) 26%, rgb(var(--void-rgb) / 0) 50%)",
@@ -444,7 +488,7 @@ export function CinematicJourney() {
         aria-hidden="true"
       />
       <motion.div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] md:landscape:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] md:landscape:hidden landscape:[@media(max-height:500px)]:hidden"
         style={{
           opacity: scrimOpacity,
           background: "linear-gradient(0deg, rgb(var(--void-rgb) / 0.94) 0%, rgb(var(--void-rgb) / 0.7) 45%, rgb(var(--void-rgb) / 0) 100%)",
@@ -488,8 +532,11 @@ export function CinematicJourney() {
 
       <StageRail progress={progress} playback={playback} />
 
-      {playback.status !== "waiting" && (
-        <div className="pointer-events-none absolute right-0 top-24 flex md:landscape:hidden [@media(max-height:560px)]:!flex [@media(max-height:560px)]:top-[5.5rem]">
+      {controlsShown && (
+        <div
+          className="pointer-events-none absolute right-0 top-24 flex md:landscape:hidden [@media(max-height:560px)]:!flex [@media(max-height:560px)]:top-[5.5rem]"
+          data-journey-controls=""
+        >
           <div className="pr-[var(--shell-pad)]">
             <PlaybackControls playback={playback} variant="compact" />
           </div>

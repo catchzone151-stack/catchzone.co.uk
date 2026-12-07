@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { beats } from "@/lib/three/journeyBeats";
+import type { CaptionArea } from "@/lib/three/journeyCaption";
 
 /**
  * Timeline for the homepage IDEA → DESIGN → BUILD → SHIP journey.
@@ -258,7 +259,14 @@ const DEG = Math.PI / 180;
  * camera, so both always agree. `time` (playback seconds) only adds the slow
  * push-in of the opening, which the dolly into IDEA then absorbs.
  */
-export function journeyView(p: number, aspect: number, time: number, pos: THREE.Vector3, target: THREE.Vector3): JourneyView {
+export function journeyView(
+  p: number,
+  aspect: number,
+  time: number,
+  pos: THREE.Vector3,
+  target: THREE.Vector3,
+  crowd = 0,
+): JourneyView {
   trackVec(CAMERA_POS_KEYS, p, pos);
   trackVec(CAMERA_TARGET_KEYS, p, target);
   const fov = trackNum(FOV_KEYS, p);
@@ -278,6 +286,11 @@ export function journeyView(p: number, aspect: number, time: number, pos: THREE.
   pullBack *= Math.tan((BASE_FOV / 2) * DEG) / Math.tan((fov / 2) * DEG);
   // Opening: a slow push toward the orbit while the headline holds.
   pullBack *= 1 - 0.035 * ease.sine(clamp01(time / 3)) * opening;
+  // Phones on their side: the caption column takes a large share of the
+  // screen (see captionCrowd), so after the opening the product eases back
+  // and further right to keep clear of it.
+  const room = crowd * range(p, 0.04, 0.14);
+  pullBack *= 1 + room * 0.12;
 
   _dir.subVectors(pos, target);
   // Shallower side angles on portrait keep the plinth's silhouette narrow.
@@ -288,7 +301,7 @@ export function journeyView(p: number, aspect: number, time: number, pos: THREE.
   // Off-axis framing: on wide screens the payload shifts right of the
   // caption column; on portrait it lifts above the caption at the bottom.
   const offset = trackNum(VIEW_OFFSET_KEYS, p);
-  if (aspect >= 1) return { fov, offsetX: -offset * (1 + squareness * 0.75), offsetY: 0 };
+  if (aspect >= 1) return { fov, offsetX: -offset * (1 + squareness * 0.75) - room * 0.05, offsetY: 0 };
   // Opening: pull the orbit (which sits right of centre in world space) into
   // frame above the headline. Stages: lift the payload above the caption
   // band. Phones keep the headline low, so the orbit can rise; tablets
@@ -310,8 +323,16 @@ const UP = new THREE.Vector3(0, 1, 0);
  * the camera at progress `p`. Used for the BUILD foreground moment, so the
  * devices come toward the viewer into a composed spot on every screen shape.
  */
-export function viewPoint(p: number, aspect: number, ndc: [number, number], dist: number, out: THREE.Vector3, eye?: THREE.Vector3) {
-  const view = journeyView(p, aspect, 99, _vp, _vt);
+export function viewPoint(
+  p: number,
+  aspect: number,
+  ndc: [number, number],
+  dist: number,
+  out: THREE.Vector3,
+  eye?: THREE.Vector3,
+  crowd = 0,
+) {
+  const view = journeyView(p, aspect, 99, _vp, _vt, crowd);
   const d = _vp.distanceTo(_vt) * dist;
   _f.subVectors(_vt, _vp).normalize();
   _r.crossVectors(_f, UP).normalize();
@@ -536,8 +557,8 @@ export interface Placement {
  * the viewer — the phone furthest — while the display stays back on its
  * stand as the depth reference (with the threshold frame behind it). They
  * return to their docks as SHIP begins. Placements are camera-relative, so
- * the composition holds on every screen shape and never covers the caption
- * column (wide) or the caption band (tall).
+ * the composition holds on every screen shape; foregroundNdc then moves them
+ * clear of the caption column (wide) or the caption band (tall) as measured.
  */
 export const FOREGROUND: Partial<Record<ScreenId, { delay: number; wide: Placement; tall: Placement }>> = {
   tablet: {
@@ -567,6 +588,83 @@ export const FOREGROUND_REF_P = 0.695;
 
 export function foregroundAt(p: number, delay = 0) {
   return trackNum(FOREGROUND_KEYS, p - delay, ease.inOut);
+}
+
+export interface DeviceShape {
+  w: number;
+  h: number;
+  depth: number;
+  radius: number;
+}
+
+/** The physical body around each screen (world units). */
+export function deviceShape(spec: ScreenSpec): DeviceShape {
+  const [w, h] = spec.size;
+  if (spec.id === "phone") return { w: w + 0.06, h: h + 0.075, depth: 0.07, radius: 0.085 };
+  if (spec.id === "tablet") return { w: w + 0.09, h: h + 0.09, depth: 0.055, radius: 0.075 };
+  return { w: w + 0.07, h: h + 0.07, depth: 0.05, radius: 0.04 };
+}
+
+/** Clearance between a foreground device and the caption, in NDC. */
+const FG_GAP = 0.05;
+const _fgEye = new THREE.Vector3();
+const _fgTarget = new THREE.Vector3();
+const _fgHalf: [number, number] = [0, 0];
+
+/**
+ * How much more of the screen the caption column takes than on desktop
+ * layouts (0 up to a column edge at 40 % of the width, 1 from 60 %): only
+ * landscape phones reach it, and journeyView makes room for the product.
+ */
+export function captionCrowd(area: CaptionArea) {
+  return area.column ? clamp01((area.right + 0.2) / 0.4) : 0;
+}
+
+/** NDC half-size of a device held at `dist` in front of the reference camera. */
+function foregroundHalf(spec: ScreenSpec, aspect: number, dist: number, crowd: number, out: [number, number]) {
+  const view = journeyView(FOREGROUND_REF_P, aspect, 99, _fgEye, _fgTarget, crowd);
+  const d = _fgEye.distanceTo(_fgTarget) * dist;
+  const ty = Math.tan((view.fov / 2) * DEG);
+  const shape = deviceShape(spec);
+  out[0] = shape.w / 2 / (d * ty * aspect);
+  out[1] = shape.h / 2 / (d * ty);
+  return out;
+}
+
+/**
+ * On-screen centre (NDC) of a device in the BUILD foreground. The composed
+ * placements move together, just far enough that neither device reaches
+ * into the stage caption — right of the caption column, or up from the
+ * caption band but never into the header — and none is pushed off screen.
+ * Portrait layouts already leave room; on wide ones it is a nudge of a few
+ * dozen pixels (more on landscape phones, where the column is relatively wide).
+ */
+export function foregroundNdc(id: ScreenId, aspect: number, area: CaptionArea, out: [number, number]) {
+  const wide = aspect >= 1;
+  const crowd = captionCrowd(area);
+  let shift = 0;
+  let own: ScreenSpec | null = null;
+  for (const spec of SCREENS) {
+    const flight = FOREGROUND[spec.id];
+    if (!flight) continue;
+    if (spec.id === id) own = spec;
+    const place = wide ? flight.wide : flight.tall;
+    const [hx, hy] = foregroundHalf(spec, aspect, place.dist, crowd, _fgHalf);
+    const need = area.column ? area.right + hx + FG_GAP - place.ndc[0] : area.top + hy + FG_GAP - place.ndc[1];
+    shift = Math.max(shift, need);
+  }
+  const flight = FOREGROUND[id];
+  if (!flight || !own) return out.fill(0) as [number, number];
+  const place = wide ? flight.wide : flight.tall;
+  const [hx, hy] = foregroundHalf(own, aspect, place.dist, crowd, _fgHalf);
+  out[0] = place.ndc[0];
+  out[1] = place.ndc[1];
+  if (shift > 0 && area.column) out[0] += Math.max(0, Math.min(shift, 1 - FG_GAP - hx - place.ndc[0]));
+  else if (shift > 0) out[1] += Math.max(0, Math.min(shift, area.ceiling - FG_GAP - hy - place.ndc[1]));
+  // Short screens: stay under the header and the playback controls.
+  const top = area.ceiling - FG_GAP - hy;
+  if (out[1] > top) out[1] = Math.max(top, -1 + FG_GAP + hy);
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
