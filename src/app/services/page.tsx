@@ -1,30 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { services, flagshipService } from "@/data/services";
+import { flagshipService } from "@/data/services";
+import { servicesMenu } from "@/data/navigation";
 import { Reveal } from "@/components/ui/Reveal";
 import { AtmosphereLayer } from "@/components/ui/AtmosphereLayer";
 import { ProductCards } from "@/components/products/ProductCards";
 import { breadcrumbJsonLd, jsonLd, pageMetadata } from "@/lib/seo";
 import { BookCallLink } from "@/components/booking/BookCallLink";
-import { enquiryHref, formatFrom, formatPrice, fromAmount, serviceById, type ServiceId } from "@/data/pricing";
+import { enquiryHref, formatFrom, formatPrice, fromAmount, offerById, type OfferId } from "@/data/pricing";
 
-/** Starting prices shown under each discipline (figures from src/data/pricing.ts). */
-const DISCIPLINE_PRICES: Record<string, [label: string, id: ServiceId][]> = {
-  apps: [
-    ["Custom web applications", "web-application"],
-    ["Android & iOS mobile apps", "mobile-app"],
-  ],
-  web: [["Premium websites", "premium-website"]],
-  systems: [["Business platforms & dashboards", "business-system"]],
+/** Starting prices shown under each service area (figures from src/data/pricing.ts). */
+const AREA_PRICES: Record<string, OfferId[]> = {
+  "/services/ai-automation": ["automation-review", "business-automation", "ai-assistant", "ai-receptionist", "digital-concierge"],
+  "/services/web": ["website-health-check", "website-improvement", "essential-website", "premium-website"],
+  "/services/maintenance": ["essential-care", "business-care", "systems-care"],
+  "/services/systems": ["web-application", "mobile-app", "business-system"],
 };
 
-function PriceLine({ label, id }: { label: string; id: ServiceId }) {
-  const service = serviceById(id)!;
+function PriceLine({ id }: { id: OfferId }) {
+  const offer = offerById(id)!;
   return (
     <li>
-      <Link href={`/pricing#${service.anchor}`} className="group inline-flex flex-wrap items-baseline gap-x-2 text-sm text-ink-muted transition-colors hover:text-ink">
-        {label}
-        <span className="mono whitespace-nowrap text-xs text-accent-cyan">{formatPrice(service.price)}</span>
+      <Link href={`/pricing#${offer.anchor}`} className="group inline-flex flex-wrap items-baseline gap-x-2 text-sm text-ink-muted transition-colors hover:text-ink">
+        {offer.name}
+        <span className="mono whitespace-nowrap text-xs text-accent-cyan">{formatPrice(offer.price)}</span>
       </Link>
     </li>
   );
@@ -60,7 +59,7 @@ const DELIVERY_STEPS = [
 
 export const metadata: Metadata = pageMetadata({
   title: "Software Development Services — Apps, Web & Systems | CatchZone",
-  description: "Bespoke mobile apps, premium web platforms and custom business systems — or a complete connected digital ecosystem, designed and built by CatchZone.",
+  description: "AI and business automation, websites, maintenance, apps and business platforms — or a complete connected digital ecosystem, designed, built and supported by CatchZone.",
   path: "/services",
 });
 
@@ -82,50 +81,60 @@ export default function ServicesPage() {
             Software development services
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-muted">
-            Three build disciplines, and one flagship service that brings
-            them together as a single connected system.
+            AI and business automation, websites, maintenance and support, and business platforms and
+            applications — plus one flagship service that brings them together as a single connected system.
           </p>
         </div>
       </section>
 
       <section className="py-16 md:py-20">
         <div className="shell space-y-6">
-          {services.map((service, i) => (
-            <Reveal
-              key={service.slug}
-              delay={i * 0.06}
-              className="grid gap-6 rounded-2xl border border-line bg-surface p-8 md:grid-cols-[auto_1fr_auto] md:items-center md:p-10"
-            >
-              <span className="mono text-4xl font-semibold text-ink-faint">
-                {service.index}
-              </span>
-              <div>
-                <h2 className="font-display text-xl font-bold text-ink md:text-2xl">
-                  {service.name}
-                </h2>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">
-                  {service.description}
-                </p>
-                <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5" aria-label="Starting prices">
-                  {(DISCIPLINE_PRICES[service.slug] ?? []).map(([label, id]) => (
-                    <PriceLine key={id} label={label} id={id} />
-                  ))}
-                </ul>
-              </div>
-              <Link
-                href={`/services/${service.slug}`}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent-cyan hover:text-accent-cyan"
+          {servicesMenu
+            .filter((area) => !area.href.includes("#flagship"))
+            .map((area, i) => (
+              <Reveal
+                key={area.href}
+                delay={i * 0.05}
+                className={`grid gap-6 rounded-2xl border bg-surface p-8 md:grid-cols-[auto_1fr_auto] md:items-center md:p-10 ${i === 0 ? "border-accent-cyan/30" : "border-line"}`}
               >
-                Details
-                <span aria-hidden="true">→</span>
-              </Link>
-            </Reveal>
-          ))}
+                <span className="mono text-4xl font-semibold text-ink-faint">{area.index}</span>
+                <div>
+                  <h2 className="font-display text-xl font-bold text-ink md:text-2xl">{area.label}</h2>
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">{area.description}</p>
+                  <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5" aria-label={`${area.label} starting prices`}>
+                    {(AREA_PRICES[area.href] ?? []).map((id) => (
+                      <PriceLine key={id} id={id} />
+                    ))}
+                  </ul>
+                  {area.children && (
+                    <ul className="mt-4 flex flex-wrap gap-2" aria-label={`${area.label} pages`}>
+                      {area.children.map((child) => (
+                        <li key={child.href}>
+                          <Link
+                            href={child.href}
+                            className="inline-block rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-accent-cyan/50 hover:text-ink"
+                          >
+                            {child.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <Link
+                  href={area.href}
+                  className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent-cyan hover:text-accent-cyan md:self-auto"
+                >
+                  Details<span className="sr-only"> on {area.label}</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </Reveal>
+            ))}
 
           <div id="flagship" className="scroll-mt-28">
             <Reveal className="rounded-2xl border border-accent-iris/30 bg-surface-raised p-8 md:p-10">
               <span className="mono text-xs uppercase tracking-wider text-accent-iris">
-                {flagshipService.index} · Flagship Service
+                05 · Flagship Service
               </span>
               <h2 className="mt-3 font-display text-xl font-bold text-ink md:text-2xl">
                 {flagshipService.name}

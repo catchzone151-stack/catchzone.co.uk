@@ -23,7 +23,7 @@ interface StoreBadgesProps {
  * Store live in identical `flex-col` columns, each with a fixed `h-11`
  * (44px) badge box as the FIRST child, inside a row using `items-start`.
  * That guarantees both badge rectangles share the same top and bottom edge
- * regardless of whether the "iOS planned for …" caption is present
+ * regardless of whether the "iOS coming soon" caption is present
  * underneath — the caption occupies space below the row's alignment point,
  * so it can never push the Apple badge itself out of line. Do not go back
  * to `items-end` here: with a caption-only column taller than the plain
@@ -34,7 +34,7 @@ interface StoreBadgesProps {
 export function StoreBadges({
   playStoreUrl,
   appStoreUrl,
-  iosNote = "iOS planned for December 2026",
+  iosNote = "iOS coming soon",
   className,
   appName,
   size = "md",

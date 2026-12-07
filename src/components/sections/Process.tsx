@@ -46,6 +46,15 @@ const values = [
   },
 ];
 
+/** Plain, verifiable trust points (no testimonials, ratings or invented metrics). */
+const trust = [
+  "CatchZone Ltd — a UK registered company in London",
+  "Written proposals with clear payment stages",
+  "You own the website or software built for you once paid",
+  "Our own apps live on Google Play and the App Store",
+  "Accessibility, performance and security built in",
+];
+
 /** A single "platform" — styled with layered gradients/shadows to read as
  * a solid dimensional block without needing real CSS 3D transforms, which
  * keeps rendering predictable across browsers. */
@@ -105,8 +114,8 @@ export function Process() {
       <AtmosphereLayer tone="iris" />
       <div className="shell relative z-10">
         <SectionHeading
-          index="08"
-          eyebrow="Process & Value"
+          index="10"
+          eyebrow="Process & Trust"
           title="One build. Four stages. Built to last."
           description="Design and engineering move together, not handed between disconnected teams — each stage rises directly out of the one before it."
         />
@@ -197,6 +206,23 @@ export function Process() {
             </Reveal>
           ))}
         </div>
+
+        <Reveal className="mt-14">
+          <h3 className="sr-only">Why businesses trust CatchZone</h3>
+          <ul className="flex flex-wrap gap-2.5">
+            {trust.map((item) => (
+              <li
+                key={item}
+                className="inline-flex items-center gap-2 rounded-full border border-line bg-void/60 px-4 py-2 text-xs text-ink-muted sm:text-sm"
+              >
+                <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-accent-cyan" aria-hidden="true">
+                  <path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </div>
     </section>
   );

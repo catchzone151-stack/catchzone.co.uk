@@ -40,6 +40,8 @@ export interface Project {
   liveUrl?: string;
   appStoreUrl?: string;
   playStoreUrl?: string;
+  /** Caption under the App Store badge when there is no listing yet. */
+  iosNote?: string;
   internalUrl?: string;
   /** Product-specific device-frame accent (see AccentTheme). */
   accent?: AccentTheme;
@@ -107,10 +109,11 @@ export const projects: Project[] = [
       "A privacy-safe period tracker designed for teenagers.",
     type: "Mobile App",
     status: "live",
-    statusLabel: "Live on Google Play · iOS planned for December 2026",
+    statusLabel: "Live on Google Play · iOS coming soon",
     featured: true,
     heroAsset: "/assets/images/Lumi/LumiBanner.png",
-    platforms: ["Android — Google Play", "iOS — planned for December 2026"],
+    platforms: ["Android — Google Play", "iOS — coming soon"],
+    iosNote: "iOS coming soon",
     capabilities: [
       "Privacy-first data model — no unnecessary personal data collected",
       "Supabase-backed account and data layer",
@@ -132,10 +135,11 @@ export const projects: Project[] = [
       "Exam preparation for the CSCS / CITB Health, Safety & Environment test and CSCS card routes.",
     type: "Mobile App",
     status: "live",
-    statusLabel: "Live on Google Play · iOS planned for December 2026",
+    statusLabel: "Live on Google Play · iOS coming soon",
     featured: true,
     heroAsset: "/assets/images/cscs/CSCSBanner.png",
-    platforms: ["Android — Google Play", "iOS — planned for December 2026"],
+    platforms: ["Android — Google Play", "iOS — coming soon"],
+    iosNote: "iOS coming soon",
     capabilities: [
       "520-question CSCS / CITB HS&E practice bank",
       "Timed mock exam mode simulating the real CSCS Operatives Test (50 questions / 45 minutes)",
@@ -156,10 +160,10 @@ export const projects: Project[] = [
   {
     slug: "rawdah-cycle",
     title: "Rawdah Cycle",
-    shortDescription: "A CatchZone cycle and wellbeing tracker, live on Google Play and the App Store.",
+    shortDescription: "A completely free CatchZone cycle and wellbeing tracker, live on Google Play and the App Store.",
     type: "Mobile App",
     status: "live",
-    statusLabel: "Live on Google Play and the App Store",
+    statusLabel: "Free · Live on Google Play and the App Store",
     featured: true,
     heroAsset: "/assets/images/rawdah-cycle/RawdahCycleBanner.png",
     platforms: ["Android — Google Play", "iOS — App Store"],
@@ -170,7 +174,7 @@ export const projects: Project[] = [
       "Wider wellbeing tracking alongside cycle data (e.g. skin and hair)",
     ],
     playStoreUrl: "https://play.google.com/store/apps/details?id=com.catchzone.rawdahcycle",
-    appStoreUrl: "https://apps.apple.com/us/app/rawdah-islamic-period-tracker/id6816722339",
+    appStoreUrl: "https://apps.apple.com/gb/app/rawdah-islamic-period-tracker/id6816722339",
     accent: {
       chassis: ["#1f3320", "#0a120a"],
       ring: "rgba(240,226,182,0.4)",

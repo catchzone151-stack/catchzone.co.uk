@@ -12,7 +12,11 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { services, type Service } from "@/data/services";
+import { services as allServices, type Service } from "@/data/services";
+
+/** Websites lead within this section (service hierarchy 02 → 04); visuals per slug are unchanged. */
+const ORDER: Service["slug"][] = ["web", "apps", "systems"];
+const services = ORDER.map((slug) => allServices.find((s) => s.slug === slug)!);
 import type { CoreState } from "@/lib/three/coreTargets";
 import { usePerformanceTier } from "@/lib/performance/usePerformanceTier";
 import { useDocumentVisible } from "@/hooks/useDocumentVisible";
@@ -32,7 +36,7 @@ const SERVICE_CORE_STATE: Record<Service["slug"], CoreState> = {
 /**
  * Scroll progress → capability position (0, 1, 2). Each capability holds
  * long enough to read before the next slides in; the final beat converges
- * the 3D pieces into one system as the section hands off to 07.
+ * the 3D pieces into one system as the section hands off to the support strip.
  */
 const POSITION_KEYS = { input: [0, 0.2, 0.38, 0.56, 0.74, 1], output: [0, 0, 1, 1, 2, 2] };
 const CONVERGE_FROM = 0.9;
@@ -115,14 +119,14 @@ function SectionHeading() {
   return (
     <>
       <div className="flex items-center gap-3">
-        <span className="mono text-xs text-accent-cyan">06</span>
-        <span className="mono text-xs uppercase tracking-[0.2em] text-ink-faint">What We Build</span>
+        <span className="mono text-xs text-accent-cyan">07</span>
+        <span className="mono text-xs uppercase tracking-[0.2em] text-ink-faint">Websites, Software & Support</span>
       </div>
       <h2 className="mt-3 max-w-2xl font-display text-3xl font-bold leading-tight text-ink sm:text-4xl md:mt-4 md:text-5xl">
-        Three disciplines. One connected build.
+        Built properly. Looked after properly.
       </h2>
       <p className="mt-4 hidden max-w-2xl text-base leading-relaxed text-ink-muted lg:block">
-        Every engagement draws on the same connected build approach and architecture.
+        Websites, apps and business systems on one connected architecture — with care plans that keep them running.
       </p>
     </>
   );
@@ -169,9 +173,9 @@ function StaticWhatWeBuild({ sectionRef }: { sectionRef: React.Ref<HTMLElement> 
 }
 
 /**
- * 06 — What We Build. One pinned sequence: the three capabilities slide
+ * 07 — Websites, Software & Support. One pinned sequence: the three capabilities slide
  * across in turn while the convergence core reconfigures for each, then
- * gathers into one connected system before handing off to 07.
+ * gathers into one connected system before handing off to the support strip.
  */
 export function WhatWeBuild() {
   const containerRef = useRef<HTMLElement>(null);

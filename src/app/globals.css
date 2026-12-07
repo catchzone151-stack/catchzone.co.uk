@@ -587,3 +587,119 @@ html .text-accent-iris {
     height: min(540px, calc(100dvh - 7.5rem));
   }
 }
+
+/* ---- CatchZone Connect core (src/components/connect/ConnectCore.tsx) ----
+   Machined titanium bezel + graphite instrument face in both themes; only
+   the bezel metal brightens in light mode. The glow is a fixed bright teal so
+   the core reads as lit on the dark face whatever the page theme. */
+.cz-core {
+  --cz-metal-hi: #aab3c0;
+  --cz-metal-mid: #3d444e;
+  --cz-metal-lo: #101318;
+  --cz-face-hi: #161a21;
+  --cz-face-lo: #07080b;
+  --cz-plate-hi: #262d37;
+  --cz-plate-lo: #0b0d11;
+  --cz-glow-rgb: 94 234 212;
+  --cz-line-rgb: 94 234 212;
+  overflow: visible;
+}
+[data-theme="light"] .cz-core {
+  --cz-metal-hi: #ffffff;
+  --cz-metal-mid: #c3cad3;
+  --cz-metal-lo: #7d8793;
+  --cz-face-hi: #1b2028;
+  --cz-face-lo: #0b0d11;
+}
+.cz-core .cz-tick { stroke: rgb(var(--cz-line-rgb) / 0.28); }
+.cz-core .cz-tick-major { stroke: rgb(var(--cz-line-rgb) / 0.75); }
+.cz-core .cz-hair { stroke: rgb(255 255 255 / 0.14); }
+.cz-core .cz-ring { stroke: rgb(var(--cz-line-rgb) / 0.72); transition: stroke 0.4s ease; }
+.cz-core .cz-ring-inner { stroke: rgb(186 250 240 / 0.55); transition: stroke 0.4s ease; }
+.cz-core .cz-scan { stroke: rgb(var(--cz-line-rgb) / 0.9); opacity: 0; transition: opacity 0.4s ease; }
+.cz-core .cz-halo { opacity: 0.55; transition: opacity 0.4s ease; }
+.cz-core[data-state="hover"] .cz-ring,
+.cz-core[data-state="active"] .cz-ring { stroke: rgb(var(--cz-line-rgb) / 0.95); }
+.cz-core[data-state="hover"] .cz-ring-inner,
+.cz-core[data-state="active"] .cz-ring-inner { stroke: rgb(214 255 248 / 0.8); }
+.cz-core[data-state="hover"] .cz-scan,
+.cz-core[data-state="active"] .cz-scan { opacity: 1; }
+.cz-core[data-state="hover"] .cz-halo,
+.cz-core[data-state="active"] .cz-halo { opacity: 1; }
+.cz-core .cz-ack { stroke: rgb(var(--cz-line-rgb)); opacity: 0; transform-origin: 60px 60px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cz-core .cz-spin { transform-origin: 60px 60px; animation: cz-spin 46s linear infinite; }
+  .cz-core .cz-spin-fast { transform-origin: 60px 60px; animation: cz-spin 7s linear infinite; }
+  .cz-core .cz-spin-rev { transform-origin: 60px 60px; animation: cz-spin 62s linear infinite reverse; }
+  .cz-core .cz-pulse { transform-origin: 60px 60px; animation: cz-pulse 5.6s ease-in-out infinite; }
+  .cz-core .cz-ack { animation: cz-ack 1s var(--ease-cinematic) forwards; }
+}
+@keyframes cz-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes cz-pulse {
+  0%, 100% { opacity: 0.82; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.07); }
+}
+@keyframes cz-ack {
+  0% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.32); }
+}
+
+/* ---- Flow diagrams (src/components/ai/FlowDiagram.tsx) ---- */
+.cz-flow-line {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgb(var(--accent-cyan-rgb) / 0.05), rgb(var(--accent-cyan-rgb) / 0.4));
+}
+.cz-flow-line[data-dir="out"] {
+  background: linear-gradient(90deg, rgb(var(--accent-cyan-rgb) / 0.4), rgb(var(--accent-cyan-rgb) / 0.05));
+}
+.cz-flow-line[data-axis="y"] {
+  background: linear-gradient(180deg, rgb(var(--accent-cyan-rgb) / 0.05), rgb(var(--accent-cyan-rgb) / 0.45));
+}
+.cz-flow-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent-cyan-rgb) / 0.95), transparent);
+  transform: translateX(-100%);
+  opacity: 0;
+}
+.cz-flow-line[data-axis="y"]::after {
+  background: linear-gradient(180deg, transparent, rgb(var(--accent-cyan-rgb) / 0.95), transparent);
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cz-flow-line::after {
+    opacity: 1;
+    animation: cz-flow-x 3.2s var(--ease-precise) infinite;
+    animation-delay: var(--cz-flow-delay, 0s);
+  }
+  .cz-flow-line[data-axis="y"]::after {
+    animation-name: cz-flow-y;
+  }
+}
+@keyframes cz-flow-x {
+  0% { transform: translateX(-100%); }
+  55%, 100% { transform: translateX(100%); }
+}
+@keyframes cz-flow-y {
+  0% { transform: translateY(-100%); }
+  55%, 100% { transform: translateY(100%); }
+}
+
+/* Horizontal scrollers (pricing tabs) without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* School HR calculator slider */
+.cz-range {
+  accent-color: rgb(var(--accent-cyan-rgb));
+  height: 1.75rem;
+  cursor: pointer;
+}

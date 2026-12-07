@@ -41,7 +41,7 @@ function FeaturedCopy({ project }: { project: Project }) {
         >
           View Case Study
         </Link>
-        <StoreBadges playStoreUrl={project.playStoreUrl} appStoreUrl={project.appStoreUrl} />
+        <StoreBadges playStoreUrl={project.playStoreUrl} appStoreUrl={project.appStoreUrl} appName={project.title} iosNote={project.iosNote} />
       </div>
     </div>
   );

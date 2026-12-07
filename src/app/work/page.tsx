@@ -43,7 +43,7 @@ export default function WorkPage() {
           Events follows immediately so a visitor sees real work in the
           first viewport, never a standalone text-only intro hero. */}
       {foundryLane && foundryAccent && foundryCover && (
-        <section className="border-b border-line pb-20 pt-4 md:pb-28 md:pt-8">
+        <section id="product-systems" className="scroll-mt-24 border-b border-line pb-20 pt-4 md:pb-28 md:pt-8">
           <div className="shell">
             <p className="mono text-xs uppercase tracking-[0.25em] text-accent-cyan">
               Product Systems
@@ -53,7 +53,8 @@ export default function WorkPage() {
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted md:text-base">
               Seven systems across events, education, training, hospitality,
-              recruitment and logistics.
+              recruitment and logistics — designed and built by CatchZone to
+              show how we approach each sector&apos;s workflows.
             </p>
 
             <div className="mt-14 md:mt-16">
@@ -114,7 +115,7 @@ export default function WorkPage() {
 
       {/* 3. CatchZone-owned apps — heading, then the Live grid (IslamQuest is
           the last Live card; its full case study stays at /work/islamquest). */}
-      <section className="overflow-x-clip pb-16 pt-24 md:pb-20 md:pt-32">
+      <section id="apps" className="scroll-mt-24 overflow-x-clip pb-16 pt-24 md:pb-20 md:pt-32">
         <div className="shell">
           <p className="mono text-xs uppercase tracking-[0.25em] text-accent-cyan">
             CatchZone Products
@@ -195,7 +196,7 @@ export default function WorkPage() {
 
       {/* 4. Real client / delivered web work — last */}
       {sortedClientWork.length > 0 && (
-        <section className="py-16 md:py-20">
+        <section id="client-work" className="scroll-mt-24 py-16 md:py-20">
           <div className="shell space-y-20">
             <div>
               <p className="mono text-xs uppercase tracking-[0.25em] text-accent-cyan">

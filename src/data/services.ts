@@ -18,7 +18,7 @@ export interface Service {
 
 export const services: Service[] = [
   {
-    index: "01",
+    index: "04",
     slug: "apps",
     name: "Mobile & Digital Product Engineering",
     shortName: "Mobile & Digital Products",
@@ -52,12 +52,14 @@ export const services: Service[] = [
   {
     index: "02",
     slug: "web",
-    name: "Premium Web Platforms & Digital Experiences",
-    shortName: "Premium Web Platforms",
-    heroTagline: "A front door that behaves like the product it represents.",
+    name: "Websites & Digital Experiences",
+    shortName: "Websites",
+    heroTagline: "A front door that behaves like the business it represents.",
     description:
-      "Bespoke websites and interactive platforms, designed and built to look and feel like the category leader.",
+      "From a health check on the website you have to an essential business website or a bespoke, interactive platform — designed and built to turn visitors into enquiries.",
     outputs: [
+      "Website health checks & improvements",
+      "Essential business websites",
       "Bespoke websites",
       "Interactive web platforms",
       "Launch & product microsites",
@@ -82,7 +84,7 @@ export const services: Service[] = [
       "Component-driven front ends, considered motion systems, and spatial/WebGL work used only where it strengthens the story.",
   },
   {
-    index: "03",
+    index: "04",
     slug: "systems",
     name: "Custom Business Systems & Digital Infrastructure",
     shortName: "Business Systems",
@@ -116,7 +118,7 @@ export const services: Service[] = [
 ];
 
 export const flagshipService = {
-  index: "04",
+  index: "05",
   name: "Complete Digital Ecosystems",
   tagline: "Website. App. Backend. Database. Admin. Automation. Integrations.",
   description:

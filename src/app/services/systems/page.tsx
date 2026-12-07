@@ -3,6 +3,7 @@ import Link from "next/link";
 import { services } from "@/data/services";
 import { ServiceHero } from "@/components/work/ServiceHero";
 import { ServiceBody } from "@/components/work/ServiceBody";
+import { OfferStrip } from "@/components/pricing/OfferStrip";
 import { breadcrumbJsonLd, jsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 
 const service = services.find((s) => s.slug === "systems")!;
@@ -28,6 +29,7 @@ export default function SystemsServicePage() {
       />
       <ServiceHero service={service} coreState="systems" />
       <ServiceBody service={service} accent="iris" />
+      <OfferStrip ids={["web-application", "business-system"]} title="Web applications and business platforms" intro="Starting prices for a clearly defined scope — your quotation follows a conversation about what you need." tone="iris" />
 
       <section className="border-t border-line bg-surface py-16 text-center md:py-20">
         <div className="shell">

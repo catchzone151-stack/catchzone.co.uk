@@ -71,8 +71,8 @@ function HeroCopy() {
       </h1>
       <div className="mt-8 flex flex-col items-start gap-6 sm:flex-row sm:items-end sm:justify-between lg:max-w-4xl [@media(max-height:500px)]:mt-5">
         <p className="max-w-md text-base leading-relaxed text-ink-muted md:text-lg">
-          Apps. Web platforms. Business systems. Complete digital ecosystems —
-          designed and engineered as one connected build.
+          AI automation. Websites. Apps. Business systems — designed,
+          engineered and supported as one connected build.
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <MagneticLink

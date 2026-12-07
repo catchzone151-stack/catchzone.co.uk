@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import { services } from "@/data/services";
 import { ServiceHero } from "@/components/work/ServiceHero";
 import { ServiceBody } from "@/components/work/ServiceBody";
+import { OfferCard } from "@/components/pricing/OfferCard";
+import { Reveal } from "@/components/ui/Reveal";
+import { formatPrice, offerById, offersIn } from "@/data/pricing";
 import { breadcrumbJsonLd, jsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
+import Link from "next/link";
 
 const service = services.find((s) => s.slug === "web")!;
 
 export const metadata: Metadata = pageMetadata({
   title: "Bespoke Website & Web Platform Development | CatchZone",
-  description: "Bespoke websites and interactive web platforms, designed and engineered to look and perform like the category leader — fast, accessible and built around your brand.",
+  description: `Website health checks (${formatPrice(offerById("website-health-check")!.price)}), essential business websites (${formatPrice(offerById("essential-website")!.price).toLowerCase()}) and bespoke websites and web platforms — fast, accessible and built around your brand.`,
   path: "/services/web",
 });
 
@@ -26,6 +30,39 @@ export default function WebServicePage() {
         }}
       />
       <ServiceHero service={service} coreState="web" />
+
+      {/* Website options — from a health check to a bespoke build */}
+      <section id="options" className="scroll-mt-24 border-b border-line py-16 md:py-24" aria-labelledby="options-title">
+        <div className="shell">
+          <Reveal className="max-w-2xl">
+            <p className="mono text-xs uppercase tracking-[0.25em] text-accent-cyan">Website options</p>
+            <h2 id="options-title" className="mt-3 font-display text-2xl font-bold leading-tight text-ink md:text-4xl">
+              Start where your website is today.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-ink-muted">
+              Already have a website? Start with a health check. Need a professional site quickly? An Essential
+              Business Website. Want a website that sets you apart? A Professional Bespoke Website.
+            </p>
+          </Reveal>
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            {offersIn("websites").map((offer, i) => (
+              <OfferCard key={offer.id} offer={offer} delay={(i % 2) * 0.05} />
+            ))}
+          </div>
+          <p className="mt-8 text-sm text-ink-muted">
+            Keep it running smoothly with a{" "}
+            <Link href="/services/maintenance" className="font-semibold text-accent-cyan">
+              care plan from {formatPrice(offerById("essential-care")!.price)}
+            </Link>
+            , or add an{" "}
+            <Link href="/services/ai-assistants" className="font-semibold text-accent-cyan">
+              AI website assistant
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+
       <ServiceBody service={service} accent="cyan" />
 
       <section className="border-t border-line bg-surface py-16 text-center md:py-20">

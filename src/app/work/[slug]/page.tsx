@@ -119,7 +119,7 @@ export default async function ProjectPage({
           </div>
 
           <div className="mt-8 flex flex-wrap items-start gap-6">
-            <StoreBadges playStoreUrl={project.playStoreUrl} appStoreUrl={project.appStoreUrl} appName={project.title} />
+            <StoreBadges playStoreUrl={project.playStoreUrl} appStoreUrl={project.appStoreUrl} appName={project.title} iosNote={project.iosNote} />
             {project.internalUrl && (
               <Link
                 href={project.internalUrl}

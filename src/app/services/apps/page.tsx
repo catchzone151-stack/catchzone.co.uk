@@ -4,6 +4,7 @@ import { services } from "@/data/services";
 import { projects } from "@/data/projects";
 import { ServiceHero } from "@/components/work/ServiceHero";
 import { ServiceBody } from "@/components/work/ServiceBody";
+import { OfferStrip } from "@/components/pricing/OfferStrip";
 import { ProjectCard } from "@/components/work/ProjectCard";
 import { breadcrumbJsonLd, jsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 
@@ -31,6 +32,7 @@ export default function AppsServicePage() {
       />
       <ServiceHero service={service} coreState="mobile" />
       <ServiceBody service={service} accent="cyan" />
+      <OfferStrip ids={["mobile-app"]} title="Android & iOS apps" intro="A straightforward, scoped app built for both platforms — complex features and advanced backends are quoted separately." tone="cyan" />
 
       {relatedProjects.length > 0 && (
         <section className="border-t border-line bg-surface py-16 md:py-20">
