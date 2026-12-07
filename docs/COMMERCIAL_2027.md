@@ -29,10 +29,10 @@ The work was committed in seven stages on the branch:
 | 4 | `99b6b4d` | School HR per-employee licences, calculator hand-off, procurement, printable overviews; Voice commercial routes |
 | 5 | `c4af920` | CatchZone Connect replaces the Chloe assistant |
 | 6 | `3366abd` | Natasha, Services menu, tablet header, illustrative-showcase labels |
-| 7 | see the branch head | Verification fixes, accessibility, sitemap dates, this report |
+| 7 | `0876482` | Verification fixes, accessibility, sitemap dates, this report |
 
-The final implementation commit SHA is recorded in the handover message and is the
-head of `claude/catchzone-commercial-2027` (`git log -1`).
+**Final implementation commit: `0876482fe942b6eefb64491ea37e4c65f585fbb2`** (Stage 7). The only later commit records this SHA in
+this file. The branch head (`git log -1`) is what should be previewed and reviewed.
 
 ## 3. Summary of completed commercial changes
 
