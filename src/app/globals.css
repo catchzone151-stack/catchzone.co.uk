@@ -863,6 +863,11 @@ html .text-accent-iris {
     size: A4;
     margin: 14mm 14mm 16mm;
   }
+  /* A dark color-scheme would paint the page margins dark when background graphics are printed. */
+  :root,
+  :root[data-theme] {
+    color-scheme: light !important;
+  }
   html,
   body {
     background: #fff !important;

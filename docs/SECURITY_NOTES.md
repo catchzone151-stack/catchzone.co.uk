@@ -40,6 +40,24 @@ before the Voice demo has been exercised against the policy.
 Re-check with `npm audit` after every dependency change. When Next is upgraded,
 remove the `overrides` block if the new Next already ships PostCSS ≥ 8.5.23.
 
+### Re-audit, 8 Dec 2026 (branch `claude/catchzone-commercial-2027`)
+
+`npm audit` **before**: 12 findings (1 critical, 11 moderate). `npm audit fix` was run
+**without** `--force`; it changed only the lockfile, within the existing `package.json`
+ranges. `npm audit --omit=dev` (what the server actually runs): **0 vulnerabilities**
+before and after.
+
+| Package (path) | Advisory | Severity | Scope | Result |
+| --- | --- | --- | --- | --- |
+| `cross-spawn` 7.0.6 (eslint and tooling) | GHSA-ghv9-86vm-4v8m and a related Windows argument-injection advisory | Critical | Dev tooling | **Fixed**: 7.1.2 |
+| `minimatch` 10.2.6 (via `@typescript-eslint/typescript-estree`) | GHSA-g3hv-75wg-m249 and a related `escape()` advisory | Moderate | Dev tooling | **Fixed**: 11.0.11 |
+| `@typescript-eslint/*` ×5 (inherited from minimatch) | as above | Moderate | Dev tooling | **Fixed**: 8.75 |
+| `brace-expansion` | (moved with minimatch) | – | Dev tooling | 5.1.4 |
+| `glob` ≤ 14.0.5 → `rimraf` → `flat-cache` → `file-entry-cache` → `eslint` 8 | GHSA-c6wh-w8c3-cv3g (absolute `ignore` pattern bypass when the path contains braces) | Moderate ×5 | Dev tooling, ESLint only | **Accepted risk**: the only fix is ESLint 10, a major version that `eslint-config-next` 15 does not support. Lint runs only on the developer's own source tree. Clears with the planned Next/ESLint upgrade. |
+
+**After**: 5 moderate, all in the ESLint 8 chain, none shipped. `npm ci`, typecheck, lint,
+tests and build all pass on the updated lockfile. No warnings were suppressed.
+
 ## Node runtime (recommendation — production configuration, needs owner approval)
 
 `.replit` declares `modules = ["nodejs-20"]`. Node.js 20 reached end-of-life on
@@ -47,6 +65,11 @@ remove the `overrides` block if the new Next already ships PostCSS ≥ 8.5.23.
 `@react-three/drei`) declares `engines.node >= 22`; it works today but that
 combination is unsupported. Local builds and all tests in this pass ran on
 Node 22.23.4.
+
+Update, 8 Dec 2026: `package.json` now declares `"engines": { "node": ">=20.9.0" }`
+(the floor required by `sharp` 0.35, which Next uses), so an older runtime fails loudly.
+The `.replit` line is **unchanged**. The prepared one-line change below is waiting for
+owner approval because it changes the production runtime.
 
 Recommended change, in the Replit workspace (not made in this branch because it
 alters the production runtime): set `modules = ["nodejs-22"]` in `.replit` (or
@@ -71,7 +94,11 @@ instance counts separately and limits reset on scale-down. Adequate for current
 volume; a shared store (e.g. Upstash Redis) would be needed for a hard global cap.
 
 Mocked tests (no email is sent): `npm test` — Voice 39, School HR 18, Careers 14,
-Team/content 7, Start a Project 14, Pricing 16, CatchZone Connect 51.
+Team/content 8, Start a Project 14, Pricing 19, CatchZone Connect 58 (8 Dec 2026).
+
+Connect (8 Dec 2026) also has a 32 KB request-body limit (413), and whitelisted ids for every
+enquiry-context field: business type, features, challenges and plan. A double click or retry
+reuses the submission id, so Resend's idempotency prevents a second email.
 
 Cal.com (19 Nov 2026): the report-only CSP also allows `https://app.cal.com` (script,
 connect, frame) and `https://cal.com` (frame) for the booking popup, which loads only when

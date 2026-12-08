@@ -159,7 +159,9 @@ for (const theme of ["dark", "light"]) {
   await shot(page, `careers-role-expanded-${theme}`);
   await roles.getByRole("button", { name: "View role details" }).first().click();
   await page.waitForTimeout(500);
-  await roles.getByRole("link", { name: "Register your interest" }).nth(1).click();
+  // One role open at a time: opening the second profile closes the first.
+  check((await roles.getByRole("button", { name: "Hide role details" }).count()) === 1, `${theme}: opening another role closes the previous one`);
+  await roles.getByRole("link", { name: "Register your interest" }).first().click();
   await page.waitForTimeout(900);
   check(await page.getByRole("radio", { name: "Software Quality Assurance" }).isChecked(), `${theme}: QA role's 'Register your interest' pre-selects that area`);
   const form = page.locator("#careers-interest form");

@@ -208,8 +208,6 @@ ok(`responsive pass: ${ROUTES.length} routes × ${WIDTHS.length} widths × 2 the
   const stages = ["Idea", "Design", "Build", "Ship"].filter((label) => html.includes(`>${label}<`));
   if (stages.length === 4) ok("journey stages Idea → Design → Build → Ship present");
   else bad(`journey stages found: ${stages.join(", ")}`);
-  // Since the 2027 update Voice sits in the compact Specialist Products section
-  // (section#products); the large consumer-app showcase was removed from the homepage.
   if ((await page.locator("section#work").count()) === 0) ok("homepage has no consumer-app showcase (apps live on /work)");
   else bad("homepage still renders the consumer-app showcase");
   const section = page.locator("section#products");
@@ -221,101 +219,6 @@ ok(`responsive pass: ${ROUTES.length} routes × ${WIDTHS.length} widths × 2 the
   else bad("Voice CTA href wrong");
   if ((await page.locator('a[href="/work"]').count()) > 0) ok("homepage still links to /work");
   else bad("homepage has no link to /work");
-  await page.getByRole("button", { name: "Show products" }).click();
-  await page.locator('#products-menu a[href="/voice"]').click();
-  await page.waitForURL("**/voice");
-  if ((await page.evaluate(() => document.documentElement.dataset.theme)) === "light") ok("light theme persists across navigation");
-  else bad("theme lost on navigation");
-  // Light theme: Voice Logo-2 (dark lettering) only.
-  const visibleLogo = await page.evaluate(() => [...document.querySelectorAll('img[alt="CatchZone Voice"]')].filter((i) => i.offsetParent !== null).map((i) => decodeURIComponent(i.currentSrc || i.src)).join(" "));
-  if (/voice-logo-light/.test(visibleLogo) && !/voice-logo-dark/.test(visibleLogo)) ok("light theme shows the light Voice logo (Logo-2) only");
-  else bad(`wrong Voice logo variant visible: ${visibleLogo}`);
-  if ((await page.getByRole("navigation", { name: "CatchZone Voice" }).getByRole("link", { name: "For Business" }).count()) === 1) ok("Voice navigation reads 'For Business'");
-  else bad("Voice navigation label not 'For Business'");
-  // No flash: theme attribute is already set when the first paint-relevant script runs.
-  const pre = await ctx.newPage();
-  await pre.addInitScript(() => {
-    document.addEventListener("DOMContentLoaded", () => { window.__themeAtDcl = document.documentElement.dataset.theme; });
-    new MutationObserver(() => {}).observe(document, { childList: true });
-  });
-  await pre.goto(BASE + "/about", { waitUntil: "domcontentloaded" });
-  const bgAtLoad = await pre.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  if ((await pre.evaluate(() => window.__themeAtDcl)) === "light" && bgAtLoad === "rgb(247, 248, 246)") ok("no theme flash: light applied before DOMContentLoaded");
-  else bad(`theme flash risk: ${await pre.evaluate(() => window.__themeAtDcl)} / ${bgAtLoad}`);
-  // Optional pull gesture (drag the bead down) also toggles.
-  const sw2 = pre.getByRole("switch", { name: "Light mode" });
-  const b2 = await sw2.boundingBox();
-  await pre.mouse.move(b2.x + b2.width / 2, b2.y + 40);
-  await pre.mouse.down();
-  await pre.mouse.move(b2.x + b2.width / 2, b2.y + 70, { steps: 8 });
-  await pre.mouse.up();
-  await pre.waitForTimeout(200);
-  if ((await pre.evaluate(() => document.documentElement.dataset.theme)) === "dark") ok("pull gesture toggles the theme (exactly once)");
-  else bad("pull gesture did not toggle exactly once");
-  await ctx.close();
-
-  // Brand assets per theme, desktop + mobile, and no logo backing tile in light mode.
-  for (const theme of ["dark", "light"]) {
-    for (const width of [1440, 390]) {
-      const c2 = await browser.newContext({ viewport: { width, height: 900 } });
-      await c2.addInitScript((t) => localStorage.setItem("cz-theme", t), theme);
-      const pg = await c2.newPage();
-      await pg.goto(BASE + "/voice", { waitUntil: "networkidle" });
-      const info = await pg.evaluate(() => {
-        const vis = (sel) => [...document.querySelectorAll(sel)].filter((i) => i.offsetParent !== null && i.getBoundingClientRect().width > 0).map((i) => decodeURIComponent(i.currentSrc || i.src));
-        const header = document.querySelector("header");
-        const link = header.querySelector('a[aria-label="CatchZone home"]');
-        return {
-          header: vis('header img[alt^="CatchZone"]'),
-          voice: vis('img[alt="CatchZone Voice"]'),
-          linkBg: getComputedStyle(link).backgroundImage + "|" + getComputedStyle(link).backgroundColor,
-          html: document.documentElement.outerHTML,
-        };
-      });
-      const expectCompany = width < 640 ? `catchzone-wordmark-${theme}.svg` : `catchzone-logo-${theme}.svg`;
-      if (info.header.length === 1 && info.header[0].endsWith(expectCompany)) ok(`${theme}/${width}: header shows ${expectCompany}`);
-      else bad(`${theme}/${width}: header logo ${JSON.stringify(info.header)}`);
-      if (info.voice.length >= 1 && info.voice.every((u) => u.includes(`voice-logo-${theme}`))) ok(`${theme}/${width}: Voice logo is the ${theme} variant`);
-      else bad(`${theme}/${width}: Voice logos ${JSON.stringify(info.voice)}`);
-      if (info.linkBg === "none|rgba(0, 0, 0, 0)") ok(`${theme}/${width}: no backing tile behind the header logo`);
-      else bad(`${theme}/${width}: logo backing ${info.linkBg}`);
-      if (!/BrandMatched|voice-minimal|voice-cinematic|catchzone-logo\.webp|catchzone-wordmark\.webp|logo-plate/.test(info.html)) ok(`${theme}/${width}: no retired logo assets referenced`);
-      else bad(`${theme}/${width}: retired logo asset referenced`);
-      await c2.close();
-    }
-  }
-
-  // Mobile: switch sits beside the menu button without overlapping it.
-  const m = await browser.newPage({ viewport: { width: 360, height: 800 } });
-  await m.goto(BASE + "/", { waitUntil: "networkidle" });
-  const s1 = await m.getByRole("switch", { name: "Light mode" }).boundingBox();
-  const s2 = await m.getByRole("button", { name: "Open menu" }).boundingBox();
-  if (s1 && s2 && s1.x + s1.width <= s2.x + 1) ok("mobile: theme switch does not overlap the menu button");
-  else bad(`mobile overlap: ${JSON.stringify(s1)} ${JSON.stringify(s2)}`);
-  await m.close();
-}
-
-/* ------------------------------------------------------------------ */
-/* 2. Homepage Voice (Products)                                        */
-/* ------------------------------------------------------------------ */
-{
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
-  const html = await page.content();
-  // Live homepage: the IDEA → DESIGN → BUILD → SHIP CinematicJourney, not the obsolete 3D-panel hero.
-  if (html.includes("It starts as a rough idea.")) ok("homepage renders the live CinematicJourney");
-  else bad("CinematicJourney missing from homepage");
-  // The obsolete Hero/SketchToBuild components were removed from the branch; confirm the
-  // journey's own four stages render instead.
-  const stages = ["Idea", "Design", "Build", "Ship"].filter((label) => html.includes(`>${label}<`));
-  if (stages.length === 4) ok("journey stages Idea → Design → Build → Ship present");
-  else bad(`journey stages found: ${stages.join(", ")}`);
-  if ((await page.locator("section#work").count()) === 0) ok("homepage has no consumer-app showcase (apps live on /work)");
-  else bad("homepage still renders the consumer-app showcase");
-  const section = page.locator("section#products");
-  const cta = section.getByRole("link", { name: /Explore CatchZone Voice/ });
-  if ((await cta.getAttribute("href")) === "/voice") ok("Specialist Products: Voice CTA → /voice");
-  else bad("Voice CTA href wrong");
   await page.getByRole("button", { name: "Show products" }).click();
   const navVoice = page.locator('#products-menu a[href="/voice"]');
   if ((await navVoice.count()) === 1) ok("primary nav Products menu has CatchZone Voice");

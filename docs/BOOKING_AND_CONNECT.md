@@ -70,11 +70,25 @@ deliver (emails are labelled CatchZone Connect).
   while the page scrolls and for reduced motion); hover/focus brightens it and shows the
   tooltip "Explore with Connect". No auto-open, sounds, badges, fake "online" status or fake
   "thinking". The panel code is downloaded only on first hover/focus/open.
-- **Panel**: opens with a short expansion from the core; title "CatchZone Connect",
-  subtitle "Your digital concierge"; restart, minimise and close (close asks for
-  confirmation once a conversation exists). Escape minimises; focus returns to the launcher.
-  On phones it is a bottom sheet that rises above the on-screen keyboard (visualViewport);
-  on short landscape screens it uses the full height.
+- **Panel** (refined 8 Dec 2026): a graphite glass console with restrained cyan and green
+  accents; the core has independently rotating rings (SVG/CSS only, still for reduced
+  motion). Title "CatchZone Connect", subtitle "Your digital concierge"; expand/restore,
+  restart, minimise and close (close asks for confirmation once a conversation exists).
+  Compact is 400 px wide; **expanded** is a deliberate large console on desktop
+  (`min(1040px, …)` × `min(820px, …)`) and a full-height sheet on phones. Escape minimises;
+  focus returns to the launcher. On phones it is a bottom sheet that rises above the
+  on-screen keyboard (visualViewport); on short landscape screens it uses the full height.
+- **Four views** (an accessible tab set): **Discover** (welcome "Welcome to CatchZone
+  Connect. What would you like to achieve for your business?" plus ten grouped, icon-led
+  options and page-aware suggestions), **Compare & Calculate** (side-by-side comparisons and
+  the School HR licence calculator), **Arrange** (what Connect has noted, plus the next-step
+  tiles: quote, call back, consultation, email) and **Conversation**.
+- **Recommendation cards**: icon, catalogue price ("From"), why it fits, four inclusions,
+  an expandable details section (more inclusions, note, optional extras, payment terms),
+  then Request a quote, Compare, Learn more and relevant work where it exists.
+- **Scrolling**: a new reply is brought into view only while the visitor is following the
+  conversation. If they have scrolled up to read, nothing is forced; a "Jump to latest"
+  button appears instead.
 - **Recognition**: several requirements per message ("I run a takeaway and keep missing
   calls"), spelling variants of key terms only (ordinary words are never "corrected"),
   accents ("café"), budgets ("£1k", "under a thousand", "around two grand", monthly budgets),
@@ -97,26 +111,41 @@ deliver (emails are labelled CatchZone Connect).
 - **Booking**: if a Cal.com event is configured, Connect shows that booking button; if not,
   it says plainly that online booking isn't open yet and offers a call request, the
   consultation page or email. It never claims a time has been booked.
-- **Enquiries**: name, business/school, email, preferred contact (phone required if chosen),
-  phone, requirements (pre-filled with what Connect learned), staff number (School HR only),
-  budget band and timescale. The visitor reviews the details and confirms before sending.
-  Only these fields are sent — not the conversation. Success is shown only after the server
-  confirms Resend accepted the email; otherwise an error offers "Try again", email and the
-  Start a Project form.
+- **Enquiries** (three stages since 8 Dec 2026):
+  1. **Requirements**: the service, pre-selected from the recommendation the visitor acted
+     on and changeable (grouped list, including approved combined builds); type of business;
+     "What you mentioned" chips (features and challenges, each removable); School HR
+     licence and staff number; message; budget band; timescale.
+  2. **Contact**: name and email (the only required fields), organisation, preferred
+     contact (phone required only if chosen) and phone.
+  3. **Review**: every value exactly as it will be sent, "Prices are starting points…" and
+     the VAT statement, then Send. Any edit starts a new submission id.
+
+  A message is required only for a general enquiry. Only these fields are sent — not the
+  conversation. Success is shown only after the server confirms Resend accepted the email,
+  and it names the service. Otherwise an error offers "Try again", email and the Start a
+  Project form; when email isn't configured it says so plainly.
+- **Enquiry context fix (8I)**: acting on a recommendation (for example "Request a quote"
+  on the Essential Business Website) now carries that service, business type, features,
+  challenges, budget, staff number, plan and any combined build into the form. It no longer
+  falls back to "General enquiry".
 
 ### Enquiry email
 
 To `info@catchzone.co.uk` through the shared Resend path (`inboxDelivery.ts`), subject
 `New CatchZone Enquiry — <service> — CatchZone Connect`, Reply-To the visitor. Rows: name,
 business or organisation, email, phone, preferred contact, selected service (or approved
-combination), services recommended in the conversation (whitelisted, max four), staff number
-and published list-price estimate (School HR), timescale, budget band, source
+combination), services recommended in the conversation (whitelisted, max four), type of
+business, licence, features wanted and challenges mentioned (whitelisted ids, max eight
+each), staff number and published list-price estimate (School HR), timescale, budget band,
+message (or "Not provided (see the selected service and details above)"), source
 "CatchZone Connect (website concierge)", page and UK timestamp. No acknowledgement email is
 sent to visitors.
 
 Security: JSON-only same-origin guard, honeypot `cz_hp`, whitelisted topic / combination /
 recommended / preference / timescale / budget, length limits, phone and page patterns,
-CR/LF stripping, HTML escaping, Idempotency-Key per submission, 5 requests / 10 min / IP,
+CR/LF stripping, HTML escaping, a 32 KB body limit (413), Idempotency-Key per submission
+(a double click or retry cannot send twice), 5 requests / 10 min / IP per server instance,
 503 when email isn't configured and 502 when Resend fails (never a false success). Uses the
 existing `RESEND_API_KEY` (and optional `RESEND_FROM_EMAIL`). No new secrets.
 
@@ -198,6 +227,10 @@ enquiry details in analytics events or URLs.
   Chloe alias); the brief's restaurant script and acceptance conversations; spelling, budget,
   headcount, negation and named-service recognition; central prices only; conversation graph;
   allowlisted routes and anchors; booking honesty; no generative-AI calls, browser storage or
-  personal data in URLs.
+  personal data in URLs; enquiry context (8I), the 413 body limit and an end-to-end mocked
+  delivery from recommendation to email.
+- `node scripts/connect/qa-browser.mjs <base-url> [screenshot-dir]` — the panel in a real
+  browser: views, expand/restore, restaurant journey, staged form, review, mocked success and
+  errors, "Jump to latest", navigation minimising the panel, mobile sheet, both themes.
 - `npm run test:pricing` — catalogue, combinations, School HR maths, copy rules.
 - `npm run test:forms` — Start a Project step-1 ids, the legacy id and combinations.

@@ -1,6 +1,6 @@
 # CatchZone 2027 — commercial transformation report
 
-Branch `claude/catchzone-commercial-2027` · prepared 7 December 2026 · **not merged, not published**.
+Branch `claude/catchzone-commercial-2027` · prepared 7 December 2026 · final polish 8 December 2026 (§21) · **not merged, not published**.
 
 This is the handover record for the final 2027 commercial update before the six-month
 freeze. It explains what changed, why, how it was verified and what the owner still
@@ -33,6 +33,16 @@ The work was committed in seven stages on the branch:
 
 **Final implementation commit: `0876482fe942b6eefb64491ea37e4c65f585fbb2`** (Stage 7). The only later commit records this SHA in
 this file. The branch head (`git log -1`) is what should be previewed and reviewed.
+
+The final polish pass (8 December 2026, §21) added five more commits:
+
+| Commit | Scope |
+| --- | --- |
+| `d827a6c` | Homepage focus, VAT status, credible AI wording, CSCS status, orbital favicon |
+| `421fe8f` | Exclusive accordions, exclusive navigation menus, pricing tab scroll |
+| `77668ad` | CatchZone Connect refinement and the enquiry-context fix |
+| `c90515f` | Targeted dependency fixes, `engines`, Connect body limit |
+| final | Verification fixes (QA scripts, print colour scheme), sitemap dates, documentation |
 
 ## 3. Summary of completed commercial changes
 
@@ -474,14 +484,14 @@ Issues found and fixed during review:
 | Setting | Purpose | Without it |
 | --- | --- | --- |
 | `RESEND_API_KEY` | Production email delivery for all five forms | Forms return 503 and offer the email fallback |
-| `RESEND_FROM_EMAIL` (optional) | Sender on a domain verified in Resend | Resend's default sender is used |
+| `RESEND_FROM_EMAIL` (optional) | Overrides the sender (must be on a domain verified in Resend) | Each form uses its built-in sender on `brief@catchzone.co.uk` (see §21.8) |
 | `NEXT_PUBLIC_CAL_INTRO_CALL`, `NEXT_PUBLIC_CAL_PROJECT_CONSULTATION`, `NEXT_PUBLIC_CAL_SCHOOL_HR_DEMO`, `NEXT_PUBLIC_CAL_VOICE_DEMO` | Cal.com public booking links | Booking buttons stay hidden |
 | `FORM_ALLOWED_ORIGINS` (optional) | Extra allowed origins for the form guard | Same-origin only |
 | Voice demo variables (`VOICE_DEMO_*`, `SONIOX_DEMO_*`) | Public Voice demo | Leave unset. The demo stays disabled until every prerequisite in `docs/VOICE_DEMO_OPERATIONS.md` is met. |
 
 **Owner decisions and verification** (nothing below was invented or provisioned):
 
-1. **VAT treatment.** No VAT statement appears anywhere. Confirm whether CatchZone is VAT-registered and whether public prices should read "+ VAT", "including VAT", or nothing.
+1. ~~**VAT treatment.**~~ **Resolved 8 Dec 2026:** the owner confirmed CatchZone Ltd is not VAT-registered. One central statement appears where quotations are discussed (§21.3). Revisit it if CatchZone registers for VAT.
 2. **AI provider usage allowances.** Managed AI Website Assistant and AI Receptionist plans say they include "an agreed conversation/call allowance — not unlimited". The actual allowance numbers are not published and need owner confirmation before contracts.
 3. **Provider selection** for commissioned AI assistants, receptionists and telephony. Pages say providers are assessed per client. No provider is named or contracted.
 4. **Calendar configuration.** Supply the four Cal.com event links, or confirm that booking stays enquiry-only.
@@ -495,12 +505,13 @@ Issues found and fixed during review:
    - two-person guided demonstrations
 
    None are claimed as delivered for a client.
-7. **CSCS Google Play listing** returns "Not found". Republish or correct the listing, change the card to "In development", or remove the store badge.
+7. ~~**CSCS Google Play listing.**~~ **Resolved 8 Dec 2026:** the listing still returns "Not found", so CSCS is shown as in development with no store badge (§21.4). Restore the badge in `src/data/appStores.ts` once the listing is live again.
 8. **"iOS coming soon" for Lumi and CSCS.** Confirm that this is still the direction. No date is promised.
-9. **Ownership on payment.** "Once paid in full, you own the website or application built for you…" Confirm that it matches your contract terms.
+9. **Ownership wording** was made more precise on 8 Dec 2026 (§21.4): ownership of bespoke deliverables, and of third-party, licensed and CatchZone-owned items, is defined in the written quotation and contract. Confirm that it matches your contract terms.
 10. **Printable overviews** (`/school-hr/overview`, `/voice/overview`) are browser "Print or save as PDF" pages. No static PDF is published. Confirm this is acceptable for procurement.
 11. **`/api/chloe/enquiry` alias** can be removed after the publication has been live for a few weeks (it exists only for cached pages).
-12. **Dependency advisories** (§13): schedule a separate maintenance upgrade.
+12. **Dependency advisories** (§21.9): 5 moderate, development-only advisories remain in the ESLint 8 chain. Schedule the Next/ESLint upgrade as a separate maintenance task.
+13. **Node runtime** (§21.9): approve the one-line `.replit` change from `nodejs-20` to `nodejs-22`.
 
 ## 18. Known limitations
 
@@ -510,39 +521,55 @@ Issues found and fixed during review:
 - **The CSP is report-only.**
 - **Booking and email** are inactive until configured (§17).
 - **Team browser QA timing.** The team QA script (`scripts/team/qa-browser.mjs`) includes timing-sensitive video and animation checks that can occasionally flag on a slow machine. A clean rerun passes with 0 findings.
-- **Node runtime.** The Replit runtime is still declared as Node 20 (end-of-life). All verification ran on Node 22. See `docs/SECURITY_NOTES.md` for the recommended production change; it was not made here because it alters production.
+- **Node runtime.** The Replit runtime is still declared as Node 20 (end-of-life). All verification ran on Node 22. `package.json` now declares `engines.node >= 20.9.0`. See §21.9 and `docs/SECURITY_NOTES.md` for the prepared production change; it was not made here because it alters production.
+- **Online booking.** Cal.com stays unconfigured by design (§21.7).
 - **Payment.** There is no online payment, by design.
 
 ## 19. Owner preview instructions
 
-Preview the branch locally on Windows. This doesn't need Replit and doesn't touch any existing folder.
+Preview the branch locally on Windows in the **existing** folder
+`C:\Users\Admin\Desktop\CatchZone-Commercial-2027`. It doesn't need Replit, makes no new
+clone and deletes nothing of yours.
 
-1. Install Node.js 22 LTS and Git for Windows if they aren't already installed.
-2. Open **Windows PowerShell** and paste the block below. It creates `Desktop\CatchZone-Commercial-2027` the first time, or fast-forwards it if that folder is already this branch's clone. It refuses to touch the folder if it's anything else, and it never discards local changes.
-3. Open <http://localhost:3006> when "Ready" appears. Press `Ctrl+C` to stop.
+1. Open **Windows PowerShell** and paste the block below. It:
+   - checks that the folder is the preview clone on `claude/catchzone-commercial-2027` (otherwise it stops without changing anything)
+   - checks the free disk space
+   - fast-forwards the branch, never discarding local changes
+   - runs `npm ci` only if `package-lock.json` changed or `node_modules` is missing
+   - rebuilds only if the commit changed
+2. Open <http://localhost:3006> when "Ready" appears. Press `Ctrl+C` to stop.
+
+The final polish pass changed `package-lock.json`, so the first run after it performs one `npm ci`.
 
 ```powershell
 & {
-  $repo   = "https://github.com/catchzone151-stack/catchzone.co.uk.git"
   $branch = "claude/catchzone-commercial-2027"
-  $dir    = Join-Path ([Environment]::GetFolderPath("Desktop")) "CatchZone-Commercial-2027"
-  if (Test-Path $dir) {
-    $origin = if (Test-Path (Join-Path $dir ".git")) { git -C $dir remote get-url origin } else { "" }
-    if ($origin -notmatch "catchzone151-stack/catchzone\.co\.uk") {
-      Write-Host "$dir already exists and is not the CatchZone preview clone. Rename or move it, then run this again." -ForegroundColor Red
-      return
-    }
-    git -C $dir checkout $branch
-    git -C $dir pull --ff-only origin $branch
-  } else {
-    git clone --branch $branch --single-branch $repo $dir
-  }
-  if ($LASTEXITCODE -ne 0) { Write-Host "Git step failed - see the message above." -ForegroundColor Red; return }
+  $dir    = "C:\Users\Admin\Desktop\CatchZone-Commercial-2027"
+  if (-not (Test-Path (Join-Path $dir ".git"))) { Write-Host "$dir is not the existing preview clone. Nothing was changed." -ForegroundColor Red; return }
   Set-Location $dir
-  npm ci
-  if ($LASTEXITCODE -ne 0) { Write-Host "npm ci failed - see the message above." -ForegroundColor Red; return }
-  npm run build
-  if ($LASTEXITCODE -ne 0) { Write-Host "Build failed - see the message above." -ForegroundColor Red; return }
+  $current = git rev-parse --abbrev-ref HEAD
+  if ($current -ne $branch) { Write-Host "This folder is on '$current', not $branch. Nothing was changed." -ForegroundColor Red; return }
+  $free = (Get-PSDrive -Name $dir.Substring(0,1)).Free / 1GB
+  Write-Host ("Free space on drive {0}: {1:N1} GB" -f $dir.Substring(0,1), $free)
+  if ($free -lt 2) { Write-Host "Less than 2 GB free. Free some space first; nothing was changed." -ForegroundColor Red; return }
+  git pull --ff-only origin $branch
+  if ($LASTEXITCODE -ne 0) { Write-Host "Fast-forward failed (local changes or a diverged branch). Nothing was overwritten." -ForegroundColor Red; return }
+  Write-Host ("Now at: " + (git log -1 --format="%h %s"))
+  $lockHash   = (Get-FileHash package-lock.json).Hash
+  $lockMarker = "node_modules\.cz-lock-hash"
+  if (-not (Test-Path "node_modules") -or -not (Test-Path $lockMarker) -or (Get-Content $lockMarker) -ne $lockHash) {
+    Write-Host "Dependencies changed or missing - running npm ci (replaces node_modules in place)." -ForegroundColor Yellow
+    npm ci
+    if ($LASTEXITCODE -ne 0) { Write-Host "npm ci failed - see the message above." -ForegroundColor Red; return }
+    Set-Content $lockMarker $lockHash
+  } else { Write-Host "Dependencies unchanged - skipping npm ci." }
+  $head        = git rev-parse HEAD
+  $buildMarker = ".next\cz-built-commit"
+  if (-not (Test-Path $buildMarker) -or (Get-Content $buildMarker) -ne $head) {
+    npm run build
+    if ($LASTEXITCODE -ne 0) { Write-Host "Build failed - see the message above." -ForegroundColor Red; return }
+    Set-Content $buildMarker $head
+  } else { Write-Host "Build already matches this commit - skipping npm run build." }
   Write-Host "Preview starting at http://localhost:3006  (Ctrl+C to stop)" -ForegroundColor Green
   npx next start -p 3006
 }
@@ -559,8 +586,8 @@ Using the preview:
 Publication needs the owner's **separate, explicit approval**. Nothing has been merged or published.
 
 1. ☐ Review the preview (§19) on desktop, tablet and phone, in both themes.
-2. ☐ Decide on the owner items in §17: VAT, allowances, providers, CSCS listing, iOS wording, ownership wording, Voice claims.
-3. ☐ Set `RESEND_API_KEY` (and optionally `RESEND_FROM_EMAIL`) in the production environment.
+2. ☐ Decide on the open owner items in §17: allowances, providers, iOS wording, ownership wording, Voice claims, the Node runtime change. VAT and the CSCS listing were settled on 8 Dec 2026.
+3. ☐ Set `RESEND_API_KEY` (and optionally `RESEND_FROM_EMAIL`) in the production environment, then run the email smoke test in §21.8 after publication.
 4. ☐ Add the Cal.com links, or leave booking hidden deliberately.
 5. ☐ Leave all Voice demo variables unset unless `docs/VOICE_DEMO_OPERATIONS.md` has been completed.
 6. ☐ Merge `claude/catchzone-commercial-2027` into the release branch through a reviewed pull request. Do not cherry-pick parts of it.
@@ -577,3 +604,290 @@ Publication needs the owner's **separate, explicit approval**. Nothing has been 
 9. ☐ Submit the updated sitemap in Google Search Console, and request indexing for the five new service pages.
 10. ☐ Watch the browser console for CSP `[Report Only]` messages for a few weeks before enforcing the CSP.
 11. ☐ After a few weeks live, remove the `/api/chloe/enquiry` alias, and schedule the dependency maintenance task.
+
+## 21. Final polish pass (8 December 2026)
+
+A refinement pass on the same branch. The approved design, prices and dark theme are
+unchanged, except where the brief asked for a change: the homepage, Connect, the favicon and
+wording. Nothing was merged, deployed or published.
+
+### 21.1 Interaction fixes
+
+- **Exclusive accordions.** `src/components/ui/AccordionGroup.tsx` groups related native
+  `<details>` elements with `<details name>`, plus a script fallback. Opening one closes the
+  others in the same group. Clicking the open item closes it. When an item above collapses,
+  the heading the visitor just pressed stays exactly where it was.
+  - Applied to service FAQs and pricing details, every `/pricing` category and its FAQ, the
+    Voice and School HR FAQs, the School HR packages, the offer strip and the web pricing.
+  - Careers role profiles open one at a time.
+  - Forms, checkboxes and calculators are untouched.
+- **Navigation menus.** The desktop Services and Products menus close each other. In the
+  mobile menu, opening Services closes Products and vice versa.
+- **Pricing tabs.** Choosing a category scrolls to its start just below the fixed header
+  and the sticky tab bar. Both heights are measured live, so this holds at every
+  breakpoint. The scroll is smooth unless the visitor prefers reduced motion.
+  - Deep links (`#care-plans`, `#essential-care`), Connect navigation, back/forward, the
+    no-JS fallback and the ARIA tab pattern are kept.
+  - Malformed hashes are ignored safely (`src/lib/pricingHash.ts`).
+
+### 21.2 Homepage
+
+- The large consumer-app showcase was removed from the homepage only. The component, its
+  data, `/work` and the project pages are unchanged. Section 07 has a discreet "View our work" link.
+- Numbering: 01–04 cinematic journey (unchanged), then:
+  - 05 AI & Business Automation ("Help more customers. Automate the busywork.")
+  - 06 Specialist Products
+  - 07 Websites, Software & Support
+  - 08 Flagship Service
+  - 09 Process & Trust
+
+  There are no gaps.
+
+### 21.3 VAT, prices and copy
+
+- The owner confirmed CatchZone Ltd is not VAT-registered. One central statement,
+  `VAT_STATEMENT` in `src/data/pricing.ts`, reads "CatchZone Ltd is not currently
+  VAT-registered. No VAT is charged." It appears on:
+  - `/pricing`
+  - the School HR calculator
+  - the Start a Project budget step
+  - the Connect review step
+  - both printable overviews
+
+  It is not repeated on every price.
+- **No price was changed, and nothing was added for VAT.** All prices still come from
+  `src/data/pricing.ts`, and the tests enforce this.
+- AI wording no longer makes absolute claims. It now describes:
+  - approved information and safeguards
+  - human hand-over
+  - "AI can make mistakes"
+  - public-model training as a requirement of provider selection and processing arrangements
+  - no unconditional "24/7" or "every call answered"
+
+  The footer description now covers AI automation, websites and business systems.
+
+### 21.4 CSCS, ownership and favicon
+
+- **CSCS.** The Google Play listing still returns "Not found", checked against working
+  CatchZone listings. CSCS is shown as in development with no store badge or link. The
+  `/work/cscs` page and its artwork are kept.
+- **Ownership.** The wording now defers to the written quotation and contract. It
+  distinguishes bespoke deliverables from third-party services, licensed components,
+  CatchZone-owned products and hosting.
+- **Favicon.** A new orbital emblem replaces the "Z", derived from the logo's orbit and node:
+  - a green/cyan ring with a bright node and a violet accent
+  - formats: SVG, ICO (16/32/48), 16 and 32 px PNG, and a full-bleed Apple touch icon
+  - no conflicting references
+  - the approved logo artwork itself is untouched
+
+### 21.5 CatchZone Connect
+
+The panel was substantially refined. It is still a deterministic, rules-based engine with
+**no generative-AI API, no paid chatbot, no AI subscription and no external AI processing**,
+and no browser storage.
+
+- **Look and layout.** A graphite glass console with restrained cyan and green accents.
+  - The core has independently rotating rings (SVG/CSS; still for reduced motion).
+  - Compact (400 px) and expanded modes: a large console on desktop and a full-height sheet
+    on phones.
+  - Four views: Discover, Compare & Calculate, Arrange and Conversation.
+- **Content.**
+  - Welcome: "Welcome to CatchZone Connect. What would you like to achieve for your
+    business?"
+  - Ten grouped, icon-led starting points.
+  - Rich recommendation cards: price, why it fits, inclusions, expandable details,
+    compare, learn more, relevant work, quote.
+- **Restaurant journey.** "What would you like customers to do on your website?" offers:
+  menus and opening hours, reserve tables, order online, find and contact, or bespoke.
+  - The recommendation is the Essential Business Website (from £750), with a booking link
+    or embed. Advanced booking and ordering are quoted separately.
+  - Follow-ups: compare with bespoke (from £3,500), relevant work, automation, and an AI
+    receptionist when missed calls were mentioned.
+- **Scrolling.** The panel never forces a scroll while the visitor is reading earlier
+  messages; a "Jump to latest" button appears instead. The latest reply is never hidden
+  under the composer.
+- **Enquiry context bug (8I), fixed.** Acting on a recommendation used to open the form as
+  "General enquiry". It now carries the service, business type, features, challenges,
+  budget, staff number, School HR plan and any approved combined build. The visitor can
+  change the service. The email shows every field (`docs/BOOKING_AND_CONNECT.md`).
+- **Staged form.** Requirements → contact → review. Only name and email are required. The
+  review step shows exactly what will be sent. Success appears only after the backend
+  confirms delivery; otherwise the visitor gets an honest fallback.
+- Choosing a page from Connect minimises the panel and keeps the conversation.
+- **Acceptance conversations** are covered by `npm run test:connect`: restaurant, driving
+  instructor with missed calls, AI assistant, maintenance recommendations, School HR,
+  Voice, combined builds and a general enquiry.
+
+### 21.6 Security
+
+- **CSP.** Still report-only (`next.config.mjs`). There were no violations across 16 routes.
+  Enforcing it remains a post-publication step.
+- **Connect enquiry route.** The same JSON-only same-origin guard and honeypot as the other
+  forms, plus:
+  - whitelisted ids for every context field
+  - length limits, CR/LF stripping and HTML escaping
+  - a new **32 KB body limit (413)**
+  - **Idempotency-Key** per submission, so a double click or retry cannot send twice (tested)
+  - 5 requests per 10 minutes per IP per server instance
+  - 503 or 502, never a false success
+
+  No personal enquiry details go into URLs, analytics or browser storage, and nothing new
+  is persisted.
+- No new paid services (Redis or otherwise) and no new secrets.
+
+### 21.7 Booking (Cal.com)
+
+Left **unconfigured**, as instructed. No account was created and no availability is shown or
+implied. All booking buttons stay hidden until the four `NEXT_PUBLIC_CAL_*` links are
+supplied (`docs/BOOKING_AND_CONNECT.md` §3). The alternatives work today:
+- the Connect call-back and consultation request
+- `/start-a-project`
+- the School HR and Voice demonstration forms
+- email to info@catchzone.co.uk
+
+### 21.8 Email delivery and production smoke test
+
+Verified in code and mocked tests. **No real email was sent.**
+
+| | |
+| --- | --- |
+| Required variable | `RESEND_API_KEY`. Without it every form returns 503 `unconfigured` and tells the visitor plainly that online sending isn't available, with an email fallback. |
+| Optional variables | `RESEND_FROM_EMAIL` (overrides the sender; must be on a Resend-verified domain), `FORM_ALLOWED_ORIGINS` (extra allowed origins) |
+| Recipient | Fixed to `info@catchzone.co.uk` for every form |
+| Default senders | All on `brief@catchzone.co.uk`:<br>• Connect: "CatchZone Website"<br>• Start a Project: "CatchZone Project Brief"<br>• School HR: "CatchZone School HR"<br>• Voice: "CatchZone Voice"<br>• Careers: "CatchZone Careers" |
+| Reply-To | The visitor's email |
+| Duplicates | `Idempotency-Key: <form>/<submissionId>` |
+| Failure | 502 `send_failed`. The key and provider details are never logged or returned. |
+
+**Production smoke test, after publication** (owner, about 10 minutes):
+
+1. Confirm `RESEND_API_KEY` is set in the production environment. Confirm `brief@catchzone.co.uk` (or the `RESEND_FROM_EMAIL` address) is on a verified domain in Resend.
+2. Send one enquiry each from:
+   - Connect (accept a recommendation, then "Request a quote")
+   - `/start-a-project`
+   - `/school-hr` (the enquiry form)
+   - `/voice/business`
+   - `/careers`
+
+   Use your own address as the visitor.
+3. For each, confirm that:
+   - it arrives at info@catchzone.co.uk
+   - the sender name is right
+   - Reply-To is the visitor's address
+   - the subject names the service
+   - the Connect email shows the selected service (not "General enquiry") and the context rows
+4. Press Send twice quickly on one form. Only one email should arrive.
+5. Check the Resend dashboard shows the messages as delivered.
+
+### 21.9 Dependencies and Node runtime
+
+- **`npm audit`.**
+  - Before: 12 findings (1 critical `cross-spawn`; 11 moderate in `minimatch`, the
+    `@typescript-eslint` packages and the ESLint 8 chain).
+  - `npm audit fix` was run **without `--force`**. It changed the lockfile only, within the
+    existing ranges.
+  - After: **5 moderate, all development-only** (`eslint` 8 → `file-entry-cache` →
+    `flat-cache` → `rimraf` → `glob`). The fix needs ESLint 10, which `eslint-config-next`
+    15 does not support, so this is an accepted risk until the planned framework upgrade.
+  - `npm audit --omit=dev`: **0 vulnerabilities**.
+  - No warnings were suppressed.
+  - Per-advisory table: `docs/SECURITY_NOTES.md`.
+- **Node.**
+  - `package.json` now declares `engines.node >= 20.9.0` (required by `sharp` 0.35).
+  - `.replit` still says `nodejs-20`, which reached end-of-life in April 2026. The
+    one-line change to `nodejs-22` is prepared and documented but **not applied**, because
+    it changes the production runtime.
+  - All verification ran on Node 22.
+
+### 21.10 CatchZone Voice demo status
+
+Investigated, not changed.
+- **Live site.** `/api/voice/status` reports the demo as available (60-second trial).
+- **Local preview.** The demo shows as unavailable. This is the deliberate fail-closed
+  safeguard in `src/lib/voice/server/config.ts`:
+  - the preview has none of the `VOICE_DEMO_*` / `SONIOX_DEMO_*` variables
+  - a production build refuses the in-memory store
+- It is not a fault. No Soniox usage was consumed in testing: every Voice test mocks the
+  provider. No customer-specific or prospect information appears on the site.
+
+### 21.11 SEO
+
+Compared with the end-of-previous-pass snapshot:
+- Titles, descriptions, canonicals, `og:url`, robots meta, `robots.txt` and JSON-LD types:
+  unchanged.
+- H1s changed on 2 pages (copy brief):
+  - `/services/ai-automation`: "Help more customers. Automate the busywork."
+  - `/services/ai-receptionists`: "Stop missed calls becoming missed work."
+- Sitemap: 33 URLs. `lastmod` moved to 8 Dec 2026 only on the pages whose content changed:
+  - `/`
+  - the three AI service pages
+  - `/pricing`
+  - `/work`
+  - `/work/cscs`
+- `scripts/seo/audit.mjs`: 43 pages, 0 problems, no orphan pages.
+- The printable overviews stay `noindex, follow`.
+
+### 21.12 Printable overviews
+
+`/school-hr/overview` and `/voice/overview` were checked in print emulation as A4 PDFs, three
+pages each:
+- the site header, Connect and other screen-only elements are hidden
+- the School HR prices come from the central catalogue, and the worked examples match the calculator
+- the VAT statement is present on both
+- no page errors
+
+**Fix:** in dark mode, printing with "background graphics" on painted the page margins dark.
+Print now forces a light colour scheme. This is print-only; the screen theme is unchanged.
+
+### 21.13 Test results (final pass)
+
+| Check | Result |
+| --- | --- |
+| `npm ci` | Pass on the updated lockfile |
+| `npm run typecheck` | Pass |
+| `npm run lint` | Pass: no warnings or errors |
+| `npm test` | **170 / 170 passed**:<br>• Voice 39<br>• School HR 18<br>• Careers 14<br>• Team/content 8<br>• Start a Project 14<br>• Pricing 19<br>• Connect 58 |
+| `npm run build` | Pass |
+| `npm audit` / `--omit=dev` | 5 moderate (dev-only) / 0 |
+| SEO audit | 43 pages, 0 problems, no orphans |
+| Interaction QA (`scripts/qa/qa-interactions.mjs`) | 36 / 36: accordions, menus, pricing scroll, deep links, reduced motion |
+| Connect browser QA (`scripts/connect/qa-browser.mjs`) | 49 / 49 |
+| Voice browser QA | 0 findings |
+| School HR browser QA (including axe) | 0 findings |
+| Team browser QA | 0 findings |
+| Site QA (`scripts/site/qa-site.mjs`) | 120 checks, 0 findings: responsive sweep, careers, form guards |
+
+QA scripts were updated where the approved 2027 structure had made them stale:
+- the 2027 service order and the 05 flagship
+- Specialist Products on the homepage
+- one open careers profile at a time
+- a duplicated block in the Voice QA script
+
+No test was skipped or weakened to pass.
+
+### 21.14 Visual review
+
+Production build, screenshots checked at 1440/1280 desktop and 390 mobile, dark and light:
+
+1. Homepage 05 AI section: new headline, four service cards, no layout shift.
+2. Homepage 06 Specialist Products on mobile (Voice card).
+3. Homepage 06 Specialist Products in light theme (both product cards).
+4. The homepage has no consumer-app showcase; 07 links to `/work`.
+5. `/pricing` category chosen on desktop: the heading lands just below the sticky tabs.
+6. `/pricing` category chosen on mobile: same, with the measured offset.
+7. The `/pricing` VAT statement is discreet, in Payment terms.
+8. Exclusive accordion on a service page: only one detail is open, and the heading stays in place.
+9. Desktop Services menu; the Products menu closes it.
+10. Mobile menu: Services and Products exclusive.
+11. Favicons at 16, 32, SVG and Apple touch, on a mid-grey background.
+12. `/work/cscs`: "In development", no store badge.
+13. `/services/ai-automation` hero and price panel.
+14. `/services/ai-receptionists` hero on mobile. "Arrange a consultation" goes to the enquiry form, not a calendar.
+15. `/work`: unchanged.
+16. Connect compact Discover view (desktop dark), the restaurant recommendation card, the form requirements step and the review step.
+17. Connect expanded console: Discover, and Compare & Calculate with the School HR calculator.
+18. Connect on mobile, dark and light: Discover, cards and the expanded sheet. "Jump to latest" when scrolled up.
+19. Printable School HR and Voice overviews as A4 PDFs: white pages, VAT line present, no screen chrome.
+
+No visual regressions were found in the approved design. The only defect found, the dark
+print margins, was fixed (§21.12).

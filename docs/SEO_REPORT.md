@@ -205,3 +205,24 @@ detail in `docs/COMMERCIAL_2027.md` §12.
 - **Sitemap:** 33 URLs. `lastmod` is moved only where page content changed.
 - `scripts/seo/audit.mjs`: **43 pages audited, 0 problems, no orphan pages**.
 - **After publication:** resubmit the sitemap and request indexing for the five new pages in Search Console.
+
+## Final polish (8 Dec 2026, same branch)
+
+Compared with the end of the 2027 commercial pass; full detail in `docs/COMMERCIAL_2027.md` §21.11.
+
+- Titles, descriptions, canonicals, `og:url`, robots meta, `robots.txt` and JSON-LD types:
+  unchanged.
+- H1 changed on 2 pages (copy accuracy):
+  - `/services/ai-automation`: "Help more customers. Automate the busywork."
+  - `/services/ai-receptionists`: "Stop missed calls becoming missed work."
+- The homepage no longer carries the consumer-app showcase. `/work` and every project page are
+  unchanged, and the homepage still links to `/work`.
+- `/work/cscs` stays indexable. It now shows the app as in development, with no store link.
+- Sitemap: 33 URLs. `lastmod` is `2026-12-08` only on the pages whose content changed:
+  - `/`
+  - the three AI service pages
+  - `/pricing`
+  - `/work`
+  - `/work/cscs`
+- The new favicon set is declared in `metadata.icons`.
+- `scripts/seo/audit.mjs`: 43 pages, 0 problems, no orphan pages.

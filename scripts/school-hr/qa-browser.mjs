@@ -362,11 +362,12 @@ for (const theme of ["dark", "light"]) {
     await page.goto(`${BASE}/services`, { waitUntil: "networkidle" });
     const h2s = await page.$$eval("main h2", (els) => els.map((e) => e.textContent.trim()));
     check(
-      h2s.slice(0, 4).join("|") ===
-        "Mobile & Digital Product Engineering|Premium Web Platforms & Digital Experiences|Custom Business Systems & Digital Infrastructure|Complete Digital Ecosystems",
-      `${theme}: /services keeps 01–03 and the separate 04 flagship in order`,
+      // 2027 hierarchy: AI first, then websites, maintenance, platforms and the 05 flagship.
+      h2s.slice(0, 5).join("|") ===
+        "AI & Business Automation|Websites & Digital Experiences|Maintenance & Support|Business Platforms & Applications|Complete Digital Ecosystems",
+      `${theme}: /services keeps the 2027 order 01–04 and the separate 05 flagship`,
     );
-    check((await page.locator("text=04 · Flagship Service").count()) === 1, `${theme}: flagship keeps its own label`);
+    check((await page.locator("text=05 · Flagship Service").count()) === 1, `${theme}: flagship keeps its own label`);
     check(h2s.includes("CatchZone Products"), `${theme}: /services has the CatchZone Products section`);
     const svcLinks = await page.$$eval("#products-title ~ * a, section[aria-labelledby='products-title'] a", (els) => els.map((e) => e.getAttribute("href")));
     check(svcLinks.includes("/voice") && svcLinks.includes("/school-hr"), `${theme}: product cards link to /voice and /school-hr`);
@@ -385,8 +386,11 @@ for (const theme of ["dark", "light"]) {
       c.querySelectorAll("footer").forEach((f) => f.remove());
       return c.textContent;
     });
-    check(!mainText.includes("School HR"), `${theme}: homepage main content has no School HR feature`);
-    check(mainText.includes("Conversations without language barriers."), `${theme}: homepage Voice spotlight unchanged`);
+    // Since 2027 both products sit in the compact Specialist Products section (no full-page feature).
+    const productsText = await page.locator("section#products").innerText();
+    check(/School HR/i.test(productsText) && (await page.locator('section#products a[href="/school-hr"]').count()) >= 1, `${theme}: homepage Specialist Products links to School HR`);
+    check((await page.locator('section#products a[href="/voice"]').count()) >= 1, `${theme}: homepage Specialist Products links to Voice`);
+    check(!/Conversations without language barriers\./.test(mainText), `${theme}: retired homepage Voice spotlight not rendered`);
     check((await page.locator("canvas").count()) >= 1, `${theme}: homepage WebGL journey canvas present`);
     const footerCols = await page.$$eval("footer nav", (els) => els.map((e) => e.getAttribute("aria-label")));
     check(footerCols.join("|") === "Footer — Services|Footer — Products|Footer — Company", `${theme}: footer columns Services | Products | Company (+ Contact)`);

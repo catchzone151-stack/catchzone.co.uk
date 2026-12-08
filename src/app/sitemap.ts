@@ -11,25 +11,27 @@ const siteUrl = "https://catchzone.co.uk";
  * legacy pages are intentionally excluded (noindex).
  */
 const COMMERCIAL_2027 = "2026-12-07";
+/** Final polish pass: pages whose visible content changed (homepage, pricing VAT note, AI copy, /work, CSCS). */
+const FINAL_POLISH = "2026-12-08";
 
 const staticRoutes: [route: string, lastModified: string][] = [
-  ["", COMMERCIAL_2027],
+  ["", FINAL_POLISH],
   ["/services", COMMERCIAL_2027],
-  ["/services/ai-automation", COMMERCIAL_2027],
-  ["/services/ai-assistants", COMMERCIAL_2027],
-  ["/services/ai-receptionists", COMMERCIAL_2027],
+  ["/services/ai-automation", FINAL_POLISH],
+  ["/services/ai-assistants", FINAL_POLISH],
+  ["/services/ai-receptionists", FINAL_POLISH],
   ["/services/digital-concierge", COMMERCIAL_2027],
   ["/services/maintenance", COMMERCIAL_2027],
   ["/services/apps", COMMERCIAL_2027],
   ["/services/web", COMMERCIAL_2027],
   ["/services/systems", COMMERCIAL_2027],
-  ["/pricing", COMMERCIAL_2027],
+  ["/pricing", FINAL_POLISH],
   ["/products", COMMERCIAL_2027],
   ["/voice", COMMERCIAL_2027],
   ["/voice/languages", COMMERCIAL_2027],
   ["/voice/business", COMMERCIAL_2027],
   ["/school-hr", COMMERCIAL_2027],
-  ["/work", COMMERCIAL_2027],
+  ["/work", FINAL_POLISH],
   ["/about", COMMERCIAL_2027],
   ["/careers", "2026-11-15"],
   ["/start-a-project", COMMERCIAL_2027],
@@ -41,7 +43,7 @@ const WORK_LAST_MODIFIED = "2026-10-07";
 /** Case studies whose visible content changed since (store links, iOS status, pricing note). */
 const WORK_UPDATED: Record<string, string> = {
   lumi: COMMERCIAL_2027,
-  cscs: COMMERCIAL_2027,
+  cscs: FINAL_POLISH,
   "rawdah-cycle": COMMERCIAL_2027,
 };
 

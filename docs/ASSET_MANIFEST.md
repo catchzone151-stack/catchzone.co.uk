@@ -238,6 +238,16 @@ what a real modelling pass would add on top of what code can already do.
   as a cleaned raster inside the SVG (it cannot be traced without changing it).
 - Favicon / app icons, `public/og/catchzone.png`, `public/og/catchzone-voice.png`
   and `public/brand/catchzone-logo-schema.png` were regenerated from the vectors.
+- **Favicon (8 Dec 2026):** an original orbital emblem replaces the "Z". It is derived from
+  the logo's orbit and node: a green/cyan ring, a bright node and a violet accent.
+  - `public/brand/icon.svg` (master)
+  - `public/favicon.ico` and `public/brand/favicon.ico` (16/32/48)
+  - `favicon-16x16.png` and `favicon-32x32.png`
+  - `icon-192.png` and `icon-512.png`
+  - `apple-touch-icon.png` (180 px, full-bleed, no transparency)
+
+  They are referenced only from `metadata.icons` in `src/app/layout.tsx`. The approved logo
+  artwork is unchanged. Missing: nothing.
 - Retired and removed: `catchzone-logo.webp`, `catchzone-wordmark.webp`, the
   light-mode `.logo-plate`, and `voice/catchzone-voice-{cinematic,minimal}-{dark,light}.webp`
   (from the `BrandMatched` files). Historic files under
