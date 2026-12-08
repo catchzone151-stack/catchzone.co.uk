@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { combinationName, findCombination, formatGBP, offerById } from "@/data/pricing";
+import { formatGBP, offerById } from "@/data/pricing";
 import {
+  BUSINESS_TYPE_MAX,
   BUDGET_LABELS,
   CONTACT_PREFERENCES,
   LEAD_LIMITS,
@@ -8,9 +9,14 @@ import {
   PAGE_RE,
   PHONE_RE,
   TIMESCALE_OPTIONS,
+  MAX_CONTEXT_ITEMS,
+  enquiryServiceLabel,
+  featureLabel,
+  isFeatureId,
   isLeadTopic,
   isOfferId,
-  leadTopicLabel,
+  isProblemId,
+  problemLabel,
 } from "@/lib/connect/leads";
 import { buildConnectEnquiryEmail, type ConnectEnquiry } from "@/lib/email/connectEnquiryEmail";
 import { EMAIL_RE, cleanLine, clientIp, createRateLimiter, deliverToInbox, formRequestGuard } from "@/lib/email/inboxDelivery";
@@ -37,12 +43,20 @@ function fail(reason: string, status: number) {
 /** Whitelisted label for the enquiry's subject; a combination must be an approved pair. */
 function serviceLabel(topic: unknown, combination: unknown): string | null {
   if (!isLeadTopic(topic)) return null;
-  if (topic === "combination") {
-    const combo = Array.isArray(combination) ? findCombination(combination.filter((id): id is string => typeof id === "string")) : undefined;
-    return combo ? `${combinationName(combo)} (combined build)` : leadTopicLabel(topic);
-  }
-  return leadTopicLabel(topic);
+  const ids = Array.isArray(combination) ? combination.filter((id): id is string => typeof id === "string").slice(0, 2) : undefined;
+  return enquiryServiceLabel(topic, ids);
 }
+
+/** Whitelisted labels from an array of ids (unknown values are dropped). */
+function labels<T extends string>(value: unknown, is: (v: unknown) => v is T, label: (id: T) => string): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter(is))].slice(0, MAX_CONTEXT_ITEMS).map(label);
+}
+
+const PLAN_LABELS = new Map([
+  ["essentials", "School HR Essentials"],
+  ["standard", "School HR Standard"],
+]);
 
 export async function POST(request: Request) {
   const blocked = formRequestGuard(request);
@@ -93,10 +107,16 @@ export async function POST(request: Request) {
     budget: typeof raw.budget === "string" ? (BUDGET_LABELS.get(raw.budget) ?? "") : "",
     staff,
     estimate,
+    plan: raw.topic === "school-hr" && typeof raw.plan === "string" ? (PLAN_LABELS.get(raw.plan) ?? "") : "",
+    businessType: cleanLine(raw.businessType, BUSINESS_TYPE_MAX),
+    features: labels(raw.features, isFeatureId, featureLabel),
+    problems: labels(raw.problems, isProblemId, problemLabel),
     page: PAGE_RE.test(page) ? page : "",
   };
 
-  if (!service || !enquiry.name || !enquiry.message || !EMAIL_RE.test(enquiry.email) || !preference) {
+  // Minimal required fields: name and email (and a phone number to be phoned). Requirements are
+  // optional when a service is chosen — the selected service is the context — but needed for "general".
+  if (!service || !enquiry.name || !EMAIL_RE.test(enquiry.email) || !preference || (raw.topic === "general" && !enquiry.message)) {
     return fail("missing_fields", 400);
   }
   if (phone && !PHONE_RE.test(phone)) return fail("invalid_phone", 400);

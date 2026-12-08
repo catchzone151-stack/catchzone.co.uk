@@ -249,13 +249,40 @@ const ESSENTIAL_RESTAURANT_POINTS = [
 export const HOSPITALITY_QUESTION = "We can help with that. What would you like customers to do on your website?";
 
 export const HOSPITALITY_OPTIONS = [
-  { id: "menus", label: "View menus and contact information" },
+  { id: "menus", label: "View menus and opening hours" },
   { id: "tables", label: "Reserve tables" },
   { id: "ordering", label: "Order online" },
+  { id: "contact", label: "Find you and get in touch" },
+  { id: "bespoke", label: "Something more bespoke" },
 ] as const;
+
+/** Missed calls mentioned earlier in the conversation → the AI Receptionist joins the recommendation. */
+function receptionistCard(s: ConnectState): Card[] {
+  return s.problems.includes("missed-calls")
+    ? [{ offer: "ai-receptionist", tag: "For the missed calls", why: "Answers when the team is busy — opening times, bookings and menu questions — takes messages and passes urgent calls on.", noExtras: true }]
+    : [];
+}
 
 /** Menus / tables / ordering → the simplest suitable recommendation. */
 export function hospitalityRecommendation(selected: readonly string[], s: ConnectState): Reply {
+  const nextSteps: Action[] = [
+    step("compare:websites", `Compare with a bespoke website (${P("premium-website")})`),
+    { kind: "nav", label: "Explore relevant work", route: "work-clients" },
+    step("ai:automation", "Automate bookings and enquiries"),
+  ];
+  if (selected.includes("bespoke") && !selected.includes("ordering")) {
+    return {
+      say: [
+        "For a design-led website built around your restaurant’s brand, the Professional Bespoke Website is the right fit. If menus, hours and a booking link are enough, the Essential Business Website does that for less.",
+      ],
+      cards: [
+        { offer: "premium-website", why: "Designed from scratch around your brand, menus and atmosphere — with your existing booking service linked or embedded.", note: "A custom booking system or advanced ordering integration is separately scoped.", example: { label: "Explore our work", route: "work" } },
+        { offer: "essential-website", tag: "Simplest option", why: "Menus, opening hours, contact details and your booking link — quick to launch.", points: ESSENTIAL_RESTAURANT_POINTS, noExtras: true },
+        ...receptionistCard(s),
+      ],
+      actions: [quote("premium-website"), ...nextSteps.slice(1), consult()],
+    };
+  }
   if (selected.includes("ordering")) {
     return {
       say: [
@@ -278,14 +305,17 @@ export function hospitalityRecommendation(selected: readonly string[], s: Connec
           why: "Menus, orders and notifications built around how your kitchen works — when a third-party service isn’t right for you.",
           note: "Scoped individually; payments and integrations are agreed in your proposal.",
         },
+        ...receptionistCard(s),
       ],
-      actions: [step("compare:websites", "Compare with a bespoke website"), { kind: "nav", label: "Explore relevant work", route: "work-clients" }, quote("essential-website"), consult()],
+      actions: [quote("essential-website"), ...nextSteps, consult()],
     };
   }
   const budget = budgetLine("essential-website", s);
   return {
     say: [
-      "For menus, contact details and table reservations, the Essential Business Website is the right fit: your existing booking service handles the reservations, and the website makes them easy to reach.",
+      selected.includes("tables")
+        ? "For menus, opening hours and table reservations, the Essential Business Website is the right fit: your existing booking service handles the reservations — linked or embedded — and the website makes them easy to reach."
+        : "For menus, opening hours and helping customers find and contact you, the Essential Business Website is the right fit — and if you use a booking service, it can be linked or embedded.",
       ...(budget ? [budget] : []),
     ],
     cards: [
@@ -297,13 +327,9 @@ export function hospitalityRecommendation(selected: readonly string[], s: Connec
         noExtras: true,
         example: { label: "Explore relevant work", route: "work-clients" },
       },
+      ...receptionistCard(s),
     ],
-    actions: [
-      step("compare:websites", "Compare with a bespoke website"),
-      { kind: "nav", label: "Explore relevant work", route: "work-clients" },
-      quote("essential-website", "Request a quotation"),
-      consult(),
-    ],
+    actions: [quote("essential-website", "Request a quotation"), ...nextSteps, consult()],
   };
 }
 
@@ -499,7 +525,13 @@ export function combinedBuild(services: OfferId[]): Reply {
     say,
     cards: website ? [{ offer: other }, { offer: "essential-website", tag: "Simplest website", noExtras: true }] : [{ offer: a }, { offer: b }],
     prices: combo ? [{ label: `${combinationName(combo)} (combined build)`, price: `From ${formatGBP(combo.from)}`, route: "pricing-combos" }] : undefined,
-    actions: [quote(other), ...(website ? [step("compare:websites", "Essential or bespoke website?")] : [step("compare:web-mobile", "Compare the two")]), consult(), { kind: "nav", label: "Combined builds", route: "pricing-combos" }],
+    actions: [
+      ...(combo ? [{ kind: "quote" as const, topic: "combination" as const, combination: [...combo.services], label: "Quote for the combined build" }] : []),
+      quote(other),
+      ...(website ? [step("compare:websites", "Essential or bespoke website?")] : [step("compare:web-mobile", "Compare the two")]),
+      consult(),
+      { kind: "nav", label: "Combined builds", route: "pricing-combos" },
+    ],
   };
 }
 

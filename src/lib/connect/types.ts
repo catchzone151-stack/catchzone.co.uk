@@ -32,7 +32,7 @@ export type Action =
   /** Go to an allowlisted page or section (Connect minimises so the page can be seen). */
   | { kind: "nav"; label: string; route: RouteId }
   /** Open the in-conversation enquiry form for a topic. */
-  | { kind: "quote"; label: string; topic: LeadTopic }
+  | { kind: "quote"; label: string; topic: LeadTopic; combination?: OfferId[] }
   /** A configured Cal.com event; the panel shows it only when the event is bookable. */
   | { kind: "book"; label: string; event: BookingEventId }
   /** A plain mailto link to the CatchZone inbox (no personal details added). */

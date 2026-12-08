@@ -197,12 +197,12 @@ await test("School HR: staff validated with the shared parser; published estimat
   }
 });
 
-await test("validation: missing name/email/message, bad email, unknown topic or preference, bad phone, phone preference without phone → 400, nothing sent", async () => {
+await test("validation: missing name/email (message only for a general enquiry), bad email, unknown topic or preference, bad phone, phone preference without phone → 400, nothing sent", async () => {
   setEnv({ RESEND_API_KEY: "re_test_key" });
   for (const [bad, reason] of [
     [{ ...valid, name: " " }, "missing_fields"],
     [{ ...valid, email: "nope" }, "missing_fields"],
-    [{ ...valid, message: "" }, "missing_fields"],
+    [{ ...valid, topic: "general", message: "" }, "missing_fields"],
     [{ ...valid, topic: "crypto" }, "missing_fields"],
     [{ ...valid, topic: "__proto__" }, "missing_fields"],
     [{ ...valid, topic: undefined }, "missing_fields"],
@@ -290,7 +290,7 @@ const actionLabels = (t) => t.reply.actions.map((a) => a.label);
 await test("“I run a restaurant and need a website.” → exact question and the five options", async () => {
   const t = engine.respond("I run a restaurant and need a website.", fresh(), "/");
   assert.equal(t.reply.say[0], "We can help with that. What would you like customers to do on your website?");
-  assert.deepEqual(t.reply.multi.options.map((o) => o.label), ["View menus and contact information", "Reserve tables", "Order online"]);
+  assert.deepEqual(t.reply.multi.options.map((o) => o.label), ["View menus and opening hours", "Reserve tables", "Order online", "Find you and get in touch", "Something more bespoke"]);
   assert.deepEqual(actionLabels(t), ["Explore a more advanced solution", "I already have a website"]);
 });
 
@@ -302,7 +302,9 @@ await test("menus + table bookings → “Essential Business Website — from £
   const card = t.reply.cards[0];
   assert.deepEqual(card.points, ["Mobile-friendly restaurant website", "Menu and business information", "Contact details", "Existing booking service link or supported embed"]);
   assert.match(card.note, /custom booking system or advanced ordering integration is separately scoped/i);
-  for (const l of ["Compare with a bespoke website", "Explore relevant work", "Request a quotation", "Arrange a consultation"]) assert.ok(actionLabels(t).includes(l), l);
+  for (const l of ["Compare with a bespoke website (from £3,500)", "Explore relevant work", "Request a quotation", "Arrange a consultation", "Automate bookings and enquiries"]) assert.ok(actionLabels(t).includes(l), l);
+  assert.equal(t.reply.actions[0].kind, "quote");
+  assert.equal(t.reply.actions[0].topic, "essential-website");
   assert.equal(t.state.topic, "essential-website");
   // Typed with misspellings, in one message, it reaches the same recommendation.
   const typed = engine.respond("i need a webiste for my resturant with menus and table bookings", fresh(), "/");
@@ -324,6 +326,109 @@ await test("“I run a takeaway and keep missing calls when we're busy.” → h
 });
 
 /* ------------------------------------------------------------------ */
+await test("restaurant: contact only → Essential; bespoke → Professional Bespoke first with Essential as the simpler option", async () => {
+  const first = engine.respond("I run a restaurant and need a website.", fresh(), "/");
+  const contact = engine.chooseOptions("hospitality", ["menus", "contact"], first.state);
+  assert.deepEqual(offersOf(contact), ["essential-website"]);
+  assert.match(say(contact), /linked or embedded/);
+  const bespoke = engine.chooseOptions("hospitality", ["bespoke"], first.state);
+  assert.deepEqual(offersOf(bespoke), ["premium-website", "essential-website"]);
+  assert.equal(bespoke.state.topic, "premium-website");
+  assert.equal(engine.optionEcho(["menus", "contact"]), "View menus and opening hours · Find you and get in touch");
+});
+
+await test("restaurant + missed calls mentioned earlier → the AI Receptionist joins the website recommendation", async () => {
+  const first = engine.respond("I run a restaurant and keep missing calls, and I need a website.", fresh(), "/");
+  const state = { ...first.state, problems: [...new Set([...first.state.problems, "missed-calls"])] };
+  const t = engine.chooseOptions("hospitality", ["menus", "tables"], state);
+  assert.deepEqual(offersOf(t), ["essential-website", "ai-receptionist"]);
+});
+
+console.log("\nEnquiry context (§8I) — carried into the form, payload and email");
+
+await test("a recommendation is never relabelled “General enquiry”: compare → “Request a quotation” keeps Essential", async () => {
+  let t = engine.respond("I run a restaurant and need a website.", fresh(), "/");
+  t = engine.chooseOptions("hospitality", ["menus", "tables"], t.state);
+  t = engine.chooseStep("compare:websites", t.state);
+  const generalQuote = t.reply.actions.find((a) => a.kind === "quote");
+  assert.equal(generalQuote.topic, "general");
+  const ctx = leads.enquiryContext({ topic: generalQuote.topic }, t.state);
+  assert.equal(ctx.topic, "essential-website");
+  assert.equal(leads.enquiryServiceLabel(ctx.topic), "Essential Business Website");
+  assert.equal(ctx.businessType, "Restaurant");
+  assert.deepEqual([...ctx.features].sort(), ["bookings", "menus"]);
+  assert.deepEqual(ctx.recommended, ["essential-website"]);
+  // Speak to someone → "Leave my details" also keeps the recommendation.
+  const human = engine.chooseStep("human", t.state);
+  assert.equal(leads.enquiryContext({ topic: human.reply.actions[0].topic }, t.state).topic, "essential-website");
+  // With nothing recommended yet, a general enquiry stays general.
+  assert.equal(leads.enquiryContext({ topic: "general" }, fresh()).topic, "general");
+});
+
+await test("context carries budget, staff and licence, and approved combinations", async () => {
+  const t = engine.respond("I need a website and my budget is around £800.", fresh(), "/");
+  assert.equal(leads.enquiryContext({ topic: t.state.topic }, t.state).budget, "500-1k");
+  const hr = leads.enquiryContext({ topic: "school-hr", staff: 85, plan: "standard" }, fresh());
+  assert.equal(hr.staff, 85);
+  assert.equal(hr.plan, "standard");
+  const combo = engine.respond("I need an app and a website for my gym", fresh(), "/");
+  const comboQuote = combo.reply.actions.find((a) => a.kind === "quote" && a.topic === "combination");
+  assert.deepEqual(comboQuote.combination, ["premium-website", "mobile-app"]);
+  const ctx = leads.enquiryContext({ topic: "combination", combination: comboQuote.combination }, combo.state);
+  assert.equal(leads.enquiryServiceLabel(ctx.topic, ctx.combination), "Bespoke Website + Android & iOS App (combined build)");
+  // An unapproved pair falls back to the recommendation, never an invented combination.
+  assert.notEqual(leads.enquiryContext({ topic: "combination", combination: ["voice", "school-hr"] }, combo.state).topic, "combination");
+});
+
+await test("end to end (mocked Resend): service, business type, features, needs, budget reach the email; unknown ids dropped", async () => {
+  setEnv({ RESEND_API_KEY: "re_test_key" });
+  resendOk();
+  const res = await route.POST(
+    req({
+      ...valid,
+      topic: "essential-website",
+      recommended: ["essential-website"],
+      businessType: "Restaurant <b>\r\nBcc: x@example.org",
+      features: ["menus", "bookings", "not-a-feature", "__proto__"],
+      problems: ["missed-calls", "constructor"],
+      budget: "500-1k",
+      message: "",
+    }),
+  );
+  assert.equal(res.status, 200);
+  const { body } = fetchCalls[0];
+  assert.equal(body.subject, "New CatchZone Enquiry — Essential Business Website — CatchZone Connect");
+  for (const s of [
+    "Selected service: Essential Business Website",
+    "Type of business: Restaurant <b> Bcc: x@example.org",
+    "Features wanted: Menus · Online bookings",
+    "Challenges mentioned: Missed calls",
+    "Indicative budget: £500 – £1,000",
+    "Requirements:\nNot provided",
+  ]) assert.ok(body.text.includes(s), `missing "${s}"\n${body.text}`);
+  assert.ok(!body.text.includes("General enquiry"));
+  assert.ok(!body.text.includes("not-a-feature") && !body.text.includes("constructor"));
+  assert.ok(body.html.includes("Restaurant &lt;b&gt;"));
+});
+
+await test("end to end (mocked Resend): combined build and School HR licence labels", async () => {
+  setEnv({ RESEND_API_KEY: "re_test_key" });
+  resendOk();
+  let res = await route.POST(req({ ...valid, topic: "combination", combination: ["premium-website", "mobile-app"] }));
+  assert.equal(res.status, 200);
+  assert.equal(fetchCalls[0].body.subject, "New CatchZone Enquiry — Bespoke Website + Android & iOS App (combined build) — CatchZone Connect");
+  fetchCalls = [];
+  res = await route.POST(req({ ...valid, topic: "school-hr", staff: "85", plan: "standard", budget: "" }));
+  assert.equal(res.status, 200);
+  const text = fetchCalls[0].body.text;
+  assert.ok(text.includes("Licence: School HR Standard"), text);
+  assert.ok(text.includes("Number of staff: 85"));
+  fetchCalls = [];
+  // A plan on a non-School-HR enquiry is ignored.
+  await route.POST(req({ ...valid, plan: "standard" }));
+  assert.ok(!fetchCalls[0].body.text.includes("Licence:"));
+});
+
 console.log("\nAcceptance conversations (§13H)");
 
 const cases = [

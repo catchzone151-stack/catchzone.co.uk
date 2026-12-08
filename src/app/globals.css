@@ -15,6 +15,7 @@
   --tint-rgb: 255 255 255;
   --line-alpha: 0.07;
   --accent-cyan-rgb: 94 234 212;
+  --accent-green-rgb: 74 222 128;
   --accent-iris-rgb: 110 98 229;
   --accent-iris-text-rgb: 128 118 232; /* violet for TEXT only: AA on dark surfaces */
 
@@ -53,6 +54,7 @@
   --tint-rgb: 14 17 22;
   --line-alpha: 0.1;
   --accent-cyan-rgb: 11 112 103; /* light only: AA (≥4.5:1) for small teal text on pearl surfaces */
+  --accent-green-rgb: 4 120 87; /* light only: AA for small text */
   --accent-iris-rgb: 98 84 214;
   --accent-iris-text-rgb: 98 84 214;
 
@@ -83,6 +85,7 @@
   --tint-rgb: 255 255 255;
   --line-alpha: 0.07;
   --accent-cyan-rgb: 94 234 212;
+  --accent-green-rgb: 74 222 128;
   --accent-iris-rgb: 110 98 229;
   --accent-iris-text-rgb: 128 118 232; /* violet for TEXT only: AA on dark surfaces */
   color: var(--ink);
@@ -590,11 +593,53 @@ html .text-accent-iris {
     left: auto;
     right: 1.5rem;
     bottom: 1.5rem;
-    width: 384px;
+    width: 400px;
     height: min(640px, calc(100vh - 6rem));
     height: min(640px, calc(100dvh - 6rem));
     transform-origin: calc(100% - 28px) calc(100% - 28px);
   }
+}
+/* Expanded mode (chosen with the header button): a large workspace on
+   desktop, a full-height sheet on phones. Compact stays the default. */
+.cz-panel[data-expanded="true"] {
+  top: max(0.5rem, env(safe-area-inset-top));
+  height: auto;
+}
+@media (min-width: 640px) {
+  .cz-panel[data-expanded="true"] {
+    top: auto;
+    right: 1.5rem;
+    width: min(1040px, calc(100vw - 3rem));
+    height: min(820px, calc(100vh - 3rem));
+    height: min(820px, calc(100dvh - 3rem));
+  }
+}
+/* Graphite and titanium glass. */
+.cz-glass {
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgb(var(--accent-cyan-rgb) / 0.07), transparent 55%),
+    linear-gradient(180deg, rgb(24 28 35 / 0.94), rgb(9 11 14 / 0.97));
+  border: 1px solid rgb(176 188 204 / 0.16);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 30px 90px -24px rgb(0 0 0 / 0.8);
+  backdrop-filter: blur(20px) saturate(1.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.1);
+}
+[data-theme="light"] .cz-glass {
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgb(var(--accent-cyan-rgb) / 0.06), transparent 55%),
+    linear-gradient(180deg, rgb(252 253 254 / 0.96), rgb(241 244 247 / 0.97));
+  border-color: rgb(14 17 22 / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 24px 64px -28px rgb(14 17 22 / 0.35);
+}
+.cz-panel-head {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent);
+}
+[data-theme="light"] .cz-panel-head {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.7), transparent);
 }
 /* Short landscape screens (phones turned sideways): use the full height. */
 @media (min-width: 640px) and (max-height: 560px) {
@@ -659,6 +704,15 @@ html .text-accent-iris {
   border-radius: 2px;
   background: linear-gradient(180deg, rgb(var(--accent-cyan-rgb) / 0.7), rgb(var(--accent-cyan-rgb) / 0.08));
 }
+/* The newest reply receives focus so it is read from the top: a quiet ring, not a heavy frame. */
+.cz-reply-anchor:focus {
+  outline: none;
+}
+.cz-reply-anchor:focus-visible {
+  outline: 1px solid rgb(var(--accent-cyan-rgb) / 0.35);
+  outline-offset: 6px;
+  border-radius: 14px;
+}
 .cz-card::before {
   content: "";
   position: absolute;
@@ -710,11 +764,19 @@ html .text-accent-iris {
 .cz-core[data-state="hover"] .cz-halo,
 .cz-core[data-state="active"] .cz-halo { opacity: 1; }
 .cz-core .cz-ack { stroke: rgb(var(--cz-line-rgb)); opacity: 0; transform-origin: 60px 60px; }
+.cz-core .cz-dots { stroke: rgb(var(--cz-line-rgb) / 0.55); }
+.cz-core .cz-orbit-track { stroke: rgb(var(--cz-line-rgb) / 0.1); }
+.cz-core .cz-orbit-arc { stroke: rgb(74 222 128 / 0.75); }
+.cz-core .cz-orbit-node { fill: rgb(187 247 208); }
+.cz-core[data-state="hover"] .cz-orbit-arc,
+.cz-core[data-state="active"] .cz-orbit-arc { stroke: rgb(74 222 128 / 0.95); }
 @media (prefers-reduced-motion: no-preference) {
   .cz-core .cz-spin { transform-origin: 60px 60px; animation: cz-spin 46s linear infinite; }
   .cz-core[data-state="hover"] .cz-spin-fast,
   .cz-core[data-state="active"] .cz-spin-fast { transform-origin: 60px 60px; animation: cz-spin 7s linear infinite; }
   .cz-core .cz-spin-rev { transform-origin: 60px 60px; animation: cz-spin 62s linear infinite reverse; }
+  .cz-core .cz-spin-mid { transform-origin: 60px 60px; animation: cz-spin 24s linear infinite; }
+  .cz-core .cz-spin-orbit { transform-origin: 60px 60px; animation: cz-spin 31s linear infinite reverse; }
   .cz-core .cz-pulse { transform-origin: 60px 60px; animation: cz-pulse 5.6s ease-in-out infinite; }
   .cz-core .cz-ack { animation: cz-ack 1s var(--ease-cinematic) forwards; }
 }

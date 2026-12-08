@@ -5,8 +5,9 @@
  * each one and only ever emails the labels defined here.
  */
 import { budgetOptions, legacyBudgetOptions } from "@/data/project-config";
-import { offerById, offers, type OfferId } from "@/data/pricing";
-import type { Budget } from "@/lib/connect/interpret";
+import { categories, combinationName, findCombination, offerById, offers, type OfferId } from "@/data/pricing";
+import { FEATURES, INDUSTRIES, PROBLEMS, type Budget, type FeatureId, type ProblemId } from "@/lib/connect/interpret";
+import type { ConnectState } from "@/lib/connect/types";
 
 /** A catalogue offer, an approved combined build, a call request or a general enquiry. */
 export type LeadTopic = OfferId | "combination" | "call" | "general";
@@ -69,3 +70,92 @@ export const PHONE_RE = /^[+()\d\s.-]{6,40}$/;
 export const PAGE_RE = /^\/[A-Za-z0-9/_-]{0,199}$/;
 /** At most this many recommended offers travel with an enquiry. */
 export const MAX_RECOMMENDED = 4;
+
+/* ------------------------------------------------------------------ */
+/* Enquiry context — what the conversation established, carried into   */
+/* the enquiry form (editable), the request payload and the email.     */
+/* ------------------------------------------------------------------ */
+
+export const MAX_CONTEXT_ITEMS = 8;
+export const BUSINESS_TYPE_MAX = 80;
+
+export interface EnquiryContext {
+  /** The service the enquiry is about (never silently "General enquiry" after a recommendation). */
+  topic: LeadTopic;
+  /** An approved combined build, when topic is "combination". */
+  combination?: OfferId[];
+  /** Offers recommended in the conversation (ids only — no transcript). */
+  recommended: OfferId[];
+  /** "Restaurant", "Driving school"… — editable free text. */
+  businessType: string;
+  /** Features and needs Connect recognised (whitelisted ids). */
+  features: FeatureId[];
+  problems: ProblemId[];
+  /** Start a Project budget band id, from a budget the visitor mentioned. */
+  budget: string;
+  /** School HR headcount and licence. */
+  staff?: number;
+  plan?: string;
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Builds the enquiry context from the conversation. A "general" request made
+ * after Connect recommended something keeps that recommendation as the
+ * service (the visitor can still change it in the form).
+ */
+export function enquiryContext(
+  request: { topic: LeadTopic; combination?: OfferId[]; staff?: number; plan?: string },
+  state: ConnectState,
+): EnquiryContext {
+  let topic = request.topic;
+  let combination: OfferId[] | undefined;
+  if (topic === "combination") {
+    const combo = request.combination ? findCombination(request.combination) : undefined;
+    if (combo) combination = [...combo.services];
+    else topic = state.offers[0] ?? "general";
+  }
+  if (topic === "general" && state.offers.length) topic = state.offers[0]!;
+  const industry = state.industries[state.industries.length - 1];
+  return {
+    topic,
+    combination,
+    recommended: state.offers.slice(0, MAX_RECOMMENDED),
+    businessType: industry ? cap(INDUSTRIES[industry].label) : "",
+    features: state.features.slice(0, MAX_CONTEXT_ITEMS),
+    problems: state.problems.slice(0, MAX_CONTEXT_ITEMS),
+    budget: budgetBand(state.budget),
+    staff: request.staff ?? state.headcount,
+    plan: request.plan,
+  };
+}
+
+/** Label for the enquiry subject: an offer, an approved combined build, a call or a general enquiry. */
+export function enquiryServiceLabel(topic: LeadTopic, combination?: readonly string[]): string {
+  if (topic === "combination") {
+    const combo = combination ? findCombination(combination) : undefined;
+    return combo ? `${combinationName(combo)} (combined build)` : leadTopicLabel(topic);
+  }
+  return leadTopicLabel(topic);
+}
+
+export const featureLabel = (id: FeatureId) => cap(FEATURES[id].label);
+export const problemLabel = (id: ProblemId) => cap(PROBLEMS[id].label);
+export const isFeatureId = (v: unknown): v is FeatureId => typeof v === "string" && Object.prototype.hasOwnProperty.call(FEATURES, v);
+export const isProblemId = (v: unknown): v is ProblemId => typeof v === "string" && Object.prototype.hasOwnProperty.call(PROBLEMS, v);
+
+/** Grouped choices for the enquiry form's service picker (catalogue order). */
+export const SERVICE_GROUPS: { label: string; options: { id: LeadTopic; label: string }[] }[] = [
+  ...categories.map((c) => ({
+    label: c.shortName,
+    options: offers.filter((o) => o.category === c.id).map((o) => ({ id: o.id as LeadTopic, label: o.name })),
+  })),
+  {
+    label: "Other",
+    options: [
+      { id: "call", label: leadTopicLabel("call") },
+      { id: "general", label: "Something else / not sure yet" },
+    ],
+  },
+];

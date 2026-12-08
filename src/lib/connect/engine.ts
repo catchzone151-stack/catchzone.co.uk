@@ -160,7 +160,7 @@ export function chooseOptions(id: "hospitality", selected: string[], state: Conn
   const valid = selected.filter((x) => HOSPITALITY_OPTIONS.some((o) => o.id === x));
   const features = union(
     state.features,
-    valid.map((x) => (x === "menus" ? "menus" : x === "tables" ? "bookings" : "ordering") as ConnectState["features"][number]),
+    valid.flatMap((x) => (x === "menus" ? ["menus"] : x === "tables" ? ["bookings"] : x === "ordering" ? ["ordering"] : []) as ConnectState["features"]),
   );
   const next = { ...state, features };
   if (!valid.length) return settle(STEPS["hosp:start"](next), next, "hosp:start");

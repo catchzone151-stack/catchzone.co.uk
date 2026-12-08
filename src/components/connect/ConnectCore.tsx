@@ -4,8 +4,10 @@ import { useId } from "react";
 
 /**
  * The CatchZone Connect core — an original instrument-style mark: a machined
- * titanium bezel, a graphite face with radial markings, two segmented rings
- * turning in opposite directions and a small luminous core.
+ * titanium bezel, a graphite face with radial markings, and four rings that
+ * turn independently — an outer orbit with a green node, a segmented ring
+ * (clockwise), a fine dotted track and inner arcs (counter-clockwise) —
+ * around a small luminous core.
  *
  * Pure SVG + CSS (see `.cz-core` in globals.css): no WebGL, no images. The
  * rings stop under prefers-reduced-motion. `state` only changes emphasis —
@@ -145,6 +147,18 @@ export function ConnectCore({
         strokeDasharray={`${ARC_DASH.toFixed(2)} 16`}
       />
 
+      {/* fine dotted track — its own, quicker rotation */}
+      <circle
+        className="cz-dots cz-spin-mid"
+        cx={CX}
+        cy={CX}
+        r="25.6"
+        fill="none"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+        strokeDasharray={`0.1 ${(circumference(25.6) / 36 - 0.1).toFixed(3)}`}
+      />
+
       {/* instrument plate */}
       <circle cx={CX} cy={CX} r="22.5" fill={`url(#${id("plate")})`} />
       <circle cx={CX} cy={CX} r="22.5" fill="none" stroke="#ffffff" strokeOpacity="0.14" strokeWidth="0.5" />
@@ -158,6 +172,22 @@ export function ConnectCore({
       {/* luminous core */}
       <circle className="cz-pulse" cx={CX} cy={CX} r="11" fill={`url(#${id("glow")})`} />
       <circle cx={CX} cy={CX} r="2.6" fill="#ffffff" />
+
+      {/* outer orbit — a short green arc and node travelling just outside the bezel */}
+      <g className="cz-spin-orbit">
+        <circle cx={CX} cy={CX} r="57.6" fill="none" className="cz-orbit-track" strokeWidth="0.5" />
+        <circle
+          cx={CX}
+          cy={CX}
+          r="57.6"
+          fill="none"
+          className="cz-orbit-arc"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeDasharray={`20 ${(circumference(57.6) - 20).toFixed(2)}`}
+        />
+        <circle cx={CX} cy={CX - 57.6} r="1.7" className="cz-orbit-node" />
+      </g>
 
       {ack > 0 && (
         <circle key={ack} className="cz-ack" cx={CX} cy={CX} r={SEG_R} fill="none" strokeWidth="1.4" />

@@ -22,6 +22,13 @@ export interface ConnectEnquiry {
   /** School HR only: headcount and the published list-price estimate. */
   staff: number | null;
   estimate: string;
+  /** School HR licence the visitor chose in the calculator, e.g. "School HR Standard". */
+  plan: string;
+  /** Free text (validated length), e.g. "Restaurant". */
+  businessType: string;
+  /** Whitelisted labels of features and needs recognised in the conversation. */
+  features: string[];
+  problems: string[];
   /** Path of the page the visitor was on, e.g. "/pricing". */
   page: string;
 }
@@ -43,6 +50,10 @@ export function buildConnectEnquiryEmail(enquiry: ConnectEnquiry, submittedAt: D
     ["Preferred contact", enquiry.contactPreference],
     ["Selected service", enquiry.service],
   ];
+  if (enquiry.businessType) rows.push(["Type of business", enquiry.businessType]);
+  if (enquiry.plan) rows.push(["Licence", enquiry.plan]);
+  if (enquiry.features.length) rows.push(["Features wanted", enquiry.features.join(" · ")]);
+  if (enquiry.problems.length) rows.push(["Challenges mentioned", enquiry.problems.join(" · ")]);
   if (enquiry.recommended.length) rows.push(["Recommended in conversation", enquiry.recommended.join(" · ")]);
   if (enquiry.staff) rows.push(["Number of staff", String(enquiry.staff)]);
   if (enquiry.estimate) rows.push(["Published list-price estimate", enquiry.estimate]);
@@ -60,7 +71,7 @@ export function buildConnectEnquiryEmail(enquiry: ConnectEnquiry, submittedAt: D
     ...rows.map(([k, v]) => `${k}: ${v}`),
     "",
     "Requirements:",
-    enquiry.message,
+    enquiry.message || "Not provided (see the selected service and details above)",
     "",
     "Reply to this email to respond directly to the enquirer.",
   ].join("\n");
@@ -77,7 +88,7 @@ export function buildConnectEnquiryEmail(enquiry: ConnectEnquiry, submittedAt: D
     )
     .join("")}</table>
 <p style="margin:0 0 6px;color:#6b7280">Requirements</p>
-<div style="white-space:pre-wrap;padding:14px 16px;background:#f9fafb;border-radius:8px;color:#111827">${escapeHtml(enquiry.message)}</div>
+<div style="white-space:pre-wrap;padding:14px 16px;background:#f9fafb;border-radius:8px;color:#111827">${escapeHtml(enquiry.message || "Not provided (see the selected service and details above)")}</div>
 <p style="margin:20px 0 0;color:#6b7280;font-size:12px">Reply to this email to respond directly to ${escapeHtml(enquiry.name)}.</p>
 </div></body></html>`;
 

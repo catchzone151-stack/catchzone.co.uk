@@ -21,6 +21,8 @@ const config: Config = {
         accent: {
           cyan: "rgb(var(--accent-cyan-rgb) / <alpha-value>)",
           iris: "rgb(var(--accent-iris-rgb) / <alpha-value>)",
+          // Controlled secondary accent (CatchZone Connect tags and status).
+          green: "rgb(var(--accent-green-rgb) / <alpha-value>)",
         },
         line: "rgb(var(--tint-rgb) / var(--line-alpha))",
         // Hairlines and frosted fills (`border-white/10`, `bg-white/[0.03]`) follow
