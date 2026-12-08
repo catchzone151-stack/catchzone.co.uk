@@ -2,6 +2,7 @@ import Link from "next/link";
 import { OfferCard } from "@/components/pricing/OfferCard";
 import { Reveal } from "@/components/ui/Reveal";
 import { offerById, type OfferId } from "@/data/pricing";
+import { AccordionGroup } from "@/components/ui/AccordionGroup";
 
 /** A compact "Pricing" band for existing service pages, fed by the central catalogue. */
 export function OfferStrip({
@@ -26,11 +27,11 @@ export function OfferStrip({
           </h2>
           {intro && <p className="mt-4 text-base leading-relaxed text-ink-muted">{intro}</p>}
         </Reveal>
-        <div className={`mt-10 grid gap-5 ${list.length > 1 ? "md:grid-cols-2" : "max-w-2xl"}`}>
+        <AccordionGroup name="offer-strip" className={`mt-10 grid gap-5 ${list.length > 1 ? "md:grid-cols-2" : "max-w-2xl"}`}>
           {list.map((offer, i) => (
             <OfferCard key={offer.id} offer={offer} tone={tone} delay={(i % 2) * 0.05} />
           ))}
-        </div>
+        </AccordionGroup>
         <p className="mt-8 text-sm text-ink-muted">
           Combining services?{" "}
           <Link href="/pricing#better-together" className="font-semibold text-accent-cyan">

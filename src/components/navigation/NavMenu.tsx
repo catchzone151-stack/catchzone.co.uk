@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+
+const NAV_MENU_OPEN = "cz-navmenu-open";
 import { AnimatePresence, motion } from "motion/react";
 
 /**
@@ -45,6 +47,21 @@ export function NavMenu({
   }, []);
 
   useEffect(() => setOpen(false), [pathname]);
+
+  // Desktop menus are mutually exclusive: opening Services closes Products and vice versa.
+  useEffect(() => {
+    const onOther = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== menuId) {
+        window.clearTimeout(hoverTimer.current);
+        setOpen(false);
+      }
+    };
+    window.addEventListener(NAV_MENU_OPEN, onOther);
+    return () => window.removeEventListener(NAV_MENU_OPEN, onOther);
+  }, [menuId]);
+  useEffect(() => {
+    if (open) window.dispatchEvent(new CustomEvent(NAV_MENU_OPEN, { detail: menuId }));
+  }, [open, menuId]);
 
   useEffect(() => {
     if (!open) return;

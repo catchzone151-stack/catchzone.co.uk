@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { ROLE_PROFILES } from "@/data/careers";
+import { keepInPlace } from "@/lib/keepInPlace";
 
-/** Expandable role-profile cards (disclosure buttons; one or both may be open). */
+/** Expandable role-profile cards (disclosure buttons; one open at a time). */
 export function RoleProfiles() {
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [openId, setOpenId] = useState<string | null>(null);
 
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       {ROLE_PROFILES.map((r, i) => {
-        const isOpen = !!open[r.id];
+        const isOpen = openId === r.id;
         const panelId = `role-${r.id}-details`;
         return (
           <article
@@ -52,7 +53,10 @@ export function RoleProfiles() {
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                onClick={() => setOpen((o) => ({ ...o, [r.id]: !o[r.id] }))}
+                onClick={(e) => {
+                  keepInPlace(e.currentTarget);
+                  setOpenId(isOpen ? null : r.id);
+                }}
                 className="mt-7 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 px-5 text-sm font-semibold text-ink transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan"
               >
                 {isOpen ? "Hide role details" : "View role details"}

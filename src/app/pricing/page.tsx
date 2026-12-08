@@ -26,6 +26,7 @@ import {
 } from "@/data/pricing";
 import { SCHOOL_HR_ONBOARDING_FROM, SCHOOL_HR_PLANS, SCHOOL_HR_TAILORED_NOTE } from "@/lib/schoolHrPricing";
 import { breadcrumbJsonLd, jsonLd, pageMetadata } from "@/lib/seo";
+import { AccordionGroup } from "@/components/ui/AccordionGroup";
 
 export const metadata: Metadata = pageMetadata({
   title: "Pricing — Websites, Apps & Business Platforms | CatchZone",
@@ -74,7 +75,9 @@ function Panel({ category, index, children }: { category: Category; index: numbe
       className="scroll-mt-40 py-14 outline-none md:py-20"
     >
       <PanelHeading category={category} index={index} />
-      <div className="mt-10">{children}</div>
+      <AccordionGroup name={`pricing-${category.id}`} className="mt-10">
+        {children}
+      </AccordionGroup>
     </section>
   );
 }
@@ -366,7 +369,7 @@ export default function PricingPage() {
               </a>
             </p>
           </div>
-          <div className="divide-y divide-line border-y border-line">
+          <AccordionGroup name="pricing-faq" className="divide-y divide-line border-y border-line">
             {pricingFaqs.map((f) => (
               <details key={f.q} className="group py-5">
                 <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-6 text-left [&::-webkit-details-marker]:hidden">
@@ -381,7 +384,7 @@ export default function PricingPage() {
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">{f.a}</p>
               </details>
             ))}
-          </div>
+          </AccordionGroup>
         </div>
       </section>
 

@@ -7,6 +7,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { formatPrice, offerById, offersIn } from "@/data/pricing";
 import { breadcrumbJsonLd, jsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
 import Link from "next/link";
+import { AccordionGroup } from "@/components/ui/AccordionGroup";
 
 const service = services.find((s) => s.slug === "web")!;
 
@@ -44,11 +45,11 @@ export default function WebServicePage() {
               Business Website. Want a website that sets you apart? A Professional Bespoke Website.
             </p>
           </Reveal>
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
+          <AccordionGroup name="web-pricing" className="mt-10 grid gap-5 md:grid-cols-2">
             {offersIn("websites").map((offer, i) => (
               <OfferCard key={offer.id} offer={offer} delay={(i % 2) * 0.05} />
             ))}
-          </div>
+          </AccordionGroup>
           <p className="mt-8 text-sm text-ink-muted">
             Keep it running smoothly with a{" "}
             <Link href="/services/maintenance" className="font-semibold text-accent-cyan">

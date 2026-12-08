@@ -19,6 +19,7 @@ import {
   SCHOOL_HR_TAILORED_NOTE,
 } from "@/lib/schoolHrPricing";
 import { formatGBP, paymentTerms } from "@/data/pricing";
+import { AccordionGroup } from "@/components/ui/AccordionGroup";
 
 const title = "School HR Software for Leave, TOIL & Additional Hours | CatchZone";
 const description = `School HR software for leave, TOIL, additional hours and return-to-work forms, with headteacher approvals. From ${formatGBP(SCHOOL_HR_PLANS.essentials.perEmployeeMonthly)} per employee a month, billed annually.`;
@@ -300,7 +301,7 @@ export default function SchoolHrPage() {
       <section id="faq" aria-labelledby="faq-title" className="scroll-mt-24 border-t border-line py-16 md:py-24">
         <div className="shell grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
           <SectionHead eyebrow="FAQ" title="Questions schools ask." id="faq-title" />
-          <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          <AccordionGroup name="school-hr-faq" className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
             {FAQS.map((f) => (
               <details key={f.q} className="group">
                 <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-6 py-4 text-left [&::-webkit-details-marker]:hidden">
@@ -315,7 +316,7 @@ export default function SchoolHrPage() {
                 <p className="pb-5 pr-12 text-sm leading-relaxed text-ink-muted">{f.a}</p>
               </details>
             ))}
-          </div>
+          </AccordionGroup>
         </div>
       </section>
 

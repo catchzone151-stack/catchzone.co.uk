@@ -8,6 +8,7 @@ import { LANGUAGE_COUNT } from "@/data/voice/languages";
 import { jsonLd, pageMetadata } from "@/lib/seo";
 import { VoiceDemoCta } from "@/components/voice/VoiceDemoCta";
 import { VOICE_PRICING_NOTE, VOICE_START_OPTIONS } from "@/data/voice/commercial";
+import { AccordionGroup } from "@/components/ui/AccordionGroup";
 
 const title = "Voice Translation for Contact Centres | CatchZone Voice";
 const description =
@@ -328,7 +329,7 @@ export default function VoiceBusinessPage() {
               </a>
             </p>
           </div>
-          <div className="divide-y divide-line border-y border-line">
+          <AccordionGroup name="voice-faq" className="divide-y divide-line border-y border-line">
             {FAQS.map((f) => (
               <details key={f.q} className="group py-5">
                 <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-6 text-left [&::-webkit-details-marker]:hidden">
@@ -354,7 +355,7 @@ export default function VoiceBusinessPage() {
                 </p>
               </details>
             ))}
-          </div>
+          </AccordionGroup>
         </div>
       </section>
 

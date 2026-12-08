@@ -99,7 +99,11 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
                         aria-expanded={servicesOpen}
                         aria-controls="mobile-services"
                         aria-label={servicesOpen ? "Hide services" : "Show services"}
-                        onClick={() => setServicesOpen((v) => !v)}
+                        onClick={() => {
+                          // One group at a time: opening Services closes Products.
+                          if (!servicesOpen) setProductsOpen(false);
+                          setServicesOpen(!servicesOpen);
+                        }}
                         className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 text-ink"
                       >
                         <svg
@@ -195,7 +199,10 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
                         aria-expanded={productsOpen}
                         aria-controls="mobile-products"
                         aria-label={productsOpen ? "Hide products" : "Show products"}
-                        onClick={() => setProductsOpen((v) => !v)}
+                        onClick={() => {
+                          if (!productsOpen) setServicesOpen(false);
+                          setProductsOpen(!productsOpen);
+                        }}
                         className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 text-ink"
                       >
                         <svg

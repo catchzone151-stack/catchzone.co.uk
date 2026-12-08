@@ -276,6 +276,44 @@ test("the trust wording is exactly as approved", () => {
   );
 });
 
+
+console.log("\nInteraction rules");
+
+await test("related collapsibles are exclusive accordion groups (FAQs, pricing details, School HR packages)", () => {
+  const groups = {
+    "src/app/pricing/page.tsx": ["pricing-faq", "`pricing-${category.id}`"],
+    "src/components/services/CommercialServicePage.tsx": ["service-faq", "service-pricing"],
+    "src/app/school-hr/page.tsx": ["school-hr-faq"],
+    "src/components/school-hr/SchoolHrPricing.tsx": ["school-hr-packages"],
+    "src/app/voice/business/page.tsx": ["voice-faq"],
+    "src/components/pricing/OfferStrip.tsx": ["offer-strip"],
+    "src/app/services/web/page.tsx": ["web-pricing"],
+  };
+  for (const [f, names] of Object.entries(groups)) {
+    const t = fs.readFileSync(path.join(root, f), "utf8");
+    for (const n of names) assert.ok(t.includes(`<AccordionGroup name=${n.startsWith("`") ? `{${n}}` : `"${n}"`}`), `${f}: ${n}`);
+  }
+  const careers = fs.readFileSync(path.join(root, "src/components/careers/RoleProfiles.tsx"), "utf8");
+  assert.match(careers, /useState<string \| null>/, "role profiles hold a single open id");
+  const mobile = fs.readFileSync(path.join(root, "src/components/navigation/MobileNav.tsx"), "utf8");
+  assert.match(mobile, /if \(!servicesOpen\) setProductsOpen\(false\)/);
+  assert.match(mobile, /if \(!productsOpen\) setServicesOpen\(false\)/);
+  const menu = fs.readFileSync(path.join(root, "src/components/navigation/NavMenu.tsx"), "utf8");
+  assert.match(menu, /cz-navmenu-open/);
+});
+
+await test("pricing deep-link hashes are parsed safely", () => {
+  const { readHash } = jiti(path.join(root, "src/lib/pricingHash.ts"));
+  assert.equal(readHash("#care-plans"), "care-plans");
+  assert.equal(readHash("essential-care"), "essential-care");
+  assert.equal(readHash("#%E0%A4%A"), null);
+  assert.equal(readHash("#<script>"), null);
+  assert.equal(readHash("#%3Cscript%3E"), null);
+  assert.equal(readHash("#"), null);
+  assert.equal(readHash("#" + "a".repeat(61)), null);
+  assert.equal(readHash("#Care-Plans"), null);
+});
+
 const failed = results.filter((r) => !r).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
 process.exit(failed ? 1 : 0);

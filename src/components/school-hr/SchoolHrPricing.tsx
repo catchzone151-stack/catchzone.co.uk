@@ -4,6 +4,7 @@ import { SchoolHrCalculator } from "@/components/school-hr/SchoolHrCalculator";
 import { SCHOOL_HR_ONBOARDING_FROM, SCHOOL_HR_TAILORED_NOTE } from "@/lib/schoolHrPricing";
 import { formatGBP } from "@/data/pricing";
 import { btnPrimary, btnSecondary } from "@/components/school-hr/ui";
+import { AccordionGroup } from "@/components/ui/AccordionGroup";
 
 function Tick({ on, label }: { on: boolean; label: string }) {
   return on ? (
@@ -140,85 +141,87 @@ export function SchoolHrPricing() {
         </div>
       </div>
 
-      {/* Comparison */}
-      <details className="group mt-5 overflow-hidden rounded-[1.75rem] border border-white/10 bg-surface">
-        <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 sm:px-8 [&::-webkit-details-marker]:hidden">
-          <span className="font-display text-lg font-bold text-ink">Compare Essentials and Standard</span>
-          <span className="flex items-center gap-2 text-sm font-semibold text-accent-cyan">
-            <span className="group-open:hidden">Show comparison</span>
-            <span className="hidden group-open:inline">Hide comparison</span>
-            {chevron}
-          </span>
-        </summary>
-        <div className="overflow-x-auto border-t border-white/[0.08] px-2 pb-4 sm:px-4" tabIndex={0} role="region" aria-label="Package comparison">
-          <table className="w-full min-w-[480px] text-left text-sm">
-            <caption className="sr-only">Feature comparison of the Essentials and Standard packages</caption>
-            <thead>
-              <tr className="text-xs text-ink-faint">
-                <th scope="col" className="px-4 py-3 font-medium">Feature</th>
-                <th scope="col" className="w-28 px-4 py-3 text-center font-medium">Essentials</th>
-                <th scope="col" className="w-28 px-4 py-3 text-center font-medium">Standard</th>
-              </tr>
-            </thead>
-            {COMPARISON.map((g) => (
-              <tbody key={g.group}>
-                <tr>
-                  <th colSpan={3} scope="colgroup" className="mono px-4 pb-2 pt-5 text-[10.5px] font-medium uppercase tracking-[0.18em] text-accent-cyan">
-                    {g.group}
-                  </th>
+      <AccordionGroup name="school-hr-packages">
+        {/* Comparison */}
+        <details className="group mt-5 overflow-hidden rounded-[1.75rem] border border-white/10 bg-surface">
+          <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 sm:px-8 [&::-webkit-details-marker]:hidden">
+            <span className="font-display text-lg font-bold text-ink">Compare Essentials and Standard</span>
+            <span className="flex items-center gap-2 text-sm font-semibold text-accent-cyan">
+              <span className="group-open:hidden">Show comparison</span>
+              <span className="hidden group-open:inline">Hide comparison</span>
+              {chevron}
+            </span>
+          </summary>
+          <div className="overflow-x-auto border-t border-white/[0.08] px-2 pb-4 sm:px-4" tabIndex={0} role="region" aria-label="Package comparison">
+            <table className="w-full min-w-[480px] text-left text-sm">
+              <caption className="sr-only">Feature comparison of the Essentials and Standard packages</caption>
+              <thead>
+                <tr className="text-xs text-ink-faint">
+                  <th scope="col" className="px-4 py-3 font-medium">Feature</th>
+                  <th scope="col" className="w-28 px-4 py-3 text-center font-medium">Essentials</th>
+                  <th scope="col" className="w-28 px-4 py-3 text-center font-medium">Standard</th>
                 </tr>
-                {g.rows.map((r) => (
-                  <tr key={r.feature} className="border-t border-white/[0.05]">
-                    <th scope="row" className="px-4 py-2.5 font-normal text-ink">
-                      {r.feature}
+              </thead>
+              {COMPARISON.map((g) => (
+                <tbody key={g.group}>
+                  <tr>
+                    <th colSpan={3} scope="colgroup" className="mono px-4 pb-2 pt-5 text-[10.5px] font-medium uppercase tracking-[0.18em] text-accent-cyan">
+                      {g.group}
                     </th>
-                    <td className="px-4 py-2.5 text-center">
-                      <Tick on={r.essentials} label="Essentials" />
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <Tick on={r.standard} label="Standard" />
-                    </td>
                   </tr>
-                ))}
-              </tbody>
-            ))}
-          </table>
-        </div>
-      </details>
+                  {g.rows.map((r) => (
+                    <tr key={r.feature} className="border-t border-white/[0.05]">
+                      <th scope="row" className="px-4 py-2.5 font-normal text-ink">
+                        {r.feature}
+                      </th>
+                      <td className="px-4 py-2.5 text-center">
+                        <Tick on={r.essentials} label="Essentials" />
+                      </td>
+                      <td className="px-4 py-2.5 text-center">
+                        <Tick on={r.standard} label="Standard" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        </details>
 
-      {/* Optional modules catalogue */}
-      <details className="group mt-5 overflow-hidden rounded-[1.75rem] border border-white/10 bg-surface">
-        <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 sm:px-8 [&::-webkit-details-marker]:hidden">
-          <span>
-            <span className="block font-display text-lg font-bold text-ink">Optional modules</span>
-            <span className="block text-xs text-ink-faint">Scoped and quoted individually</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-accent-cyan">
-            <span className="hidden sm:inline">{optional.length} modules</span>
-            {chevron}
-          </span>
-        </summary>
-        <ul className="grid gap-px border-t border-white/[0.08] bg-white/[0.06] sm:grid-cols-2">
-          {optional.map((m) => (
-            <li key={m.id} className="bg-surface px-6 py-4 sm:px-8">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-semibold text-ink">{m.name}</p>
-                <span className="mono shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-                  {m.status}
-                </span>
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{m.summary}</p>
-              {m.note && <p className="mt-2 text-xs leading-relaxed text-ink-faint">{m.note}</p>}
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4 sm:px-8">
-          <p className="max-w-xl text-xs leading-relaxed text-ink-faint">{OPTIONAL_MODULES_NOTE}</p>
-          <HrInterestLink interest="optional" className={btnSecondary}>
-            Discuss optional modules
-          </HrInterestLink>
-        </div>
-      </details>
+        {/* Optional modules catalogue */}
+        <details className="group mt-5 overflow-hidden rounded-[1.75rem] border border-white/10 bg-surface">
+          <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 sm:px-8 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block font-display text-lg font-bold text-ink">Optional modules</span>
+              <span className="block text-xs text-ink-faint">Scoped and quoted individually</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-accent-cyan">
+              <span className="hidden sm:inline">{optional.length} modules</span>
+              {chevron}
+            </span>
+          </summary>
+          <ul className="grid gap-px border-t border-white/[0.08] bg-white/[0.06] sm:grid-cols-2">
+            {optional.map((m) => (
+              <li key={m.id} className="bg-surface px-6 py-4 sm:px-8">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-semibold text-ink">{m.name}</p>
+                  <span className="mono shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-ink-muted">
+                    {m.status}
+                  </span>
+                </div>
+                <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{m.summary}</p>
+                {m.note && <p className="mt-2 text-xs leading-relaxed text-ink-faint">{m.note}</p>}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4 sm:px-8">
+            <p className="max-w-xl text-xs leading-relaxed text-ink-faint">{OPTIONAL_MODULES_NOTE}</p>
+            <HrInterestLink interest="optional" className={btnSecondary}>
+              Discuss optional modules
+            </HrInterestLink>
+          </div>
+        </details>
+      </AccordionGroup>
     </div>
   );
 }

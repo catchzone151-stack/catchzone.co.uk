@@ -10,6 +10,7 @@ import { isBookable } from "@/data/booking";
 import { formatPrice, offerById, offerEnquiryHref, priceQualifier, type Offer } from "@/data/pricing";
 import type { ServicePage } from "@/data/servicePages";
 import { breadcrumbJsonLd, jsonLd, serviceJsonLd } from "@/lib/seo";
+import { AccordionGroup } from "@/components/ui/AccordionGroup";
 
 const primaryBtn =
   "inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-void transition-colors hover:bg-accent-cyan";
@@ -211,11 +212,11 @@ export function CommercialServicePage({ page }: { page: ServicePage }) {
       <section id="pricing" className="scroll-mt-24 border-t border-line bg-surface py-16 md:py-24" aria-labelledby="pricing-title">
         <div className="shell">
           <SectionTitle id="pricing-title" eyebrow="Pricing" title={page.pricing.title} intro={page.pricing.intro} />
-          <div className={`mt-10 grid gap-5 ${gridCols}`}>
+          <AccordionGroup name="service-pricing" className={`mt-10 grid gap-5 ${gridCols}`}>
             {pricingOffers.map((o, i) => (
               <OfferCard key={o.id} offer={o} delay={(i % 3) * 0.05} showPage={pricingOffers.length > 1 && !o.page.startsWith(page.path)} />
             ))}
-          </div>
+          </AccordionGroup>
           <p className="mt-8 text-sm text-ink-muted">
             Starting prices are for a clearly defined scope; your quotation follows a conversation about what you need.{" "}
             <Link href="/pricing" className="font-semibold text-accent-cyan">
@@ -344,7 +345,7 @@ export function CommercialServicePage({ page }: { page: ServicePage }) {
       <section className="border-t border-line py-16 md:py-24" aria-labelledby="faq-title">
         <div className="shell grid gap-10 lg:grid-cols-[0.7fr_1.3fr]">
           <SectionTitle id="faq-title" eyebrow="FAQ" title="Questions, answered" />
-          <div className="divide-y divide-line border-y border-line">
+          <AccordionGroup name="service-faq" className="divide-y divide-line border-y border-line">
             {page.faqs.map((f) => (
               <details key={f.q} className="group">
                 <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-6 py-4 text-left text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
@@ -359,7 +360,7 @@ export function CommercialServicePage({ page }: { page: ServicePage }) {
                 <p className="pb-5 pr-10 text-sm leading-relaxed text-ink-muted md:text-base">{f.a}</p>
               </details>
             ))}
-          </div>
+          </AccordionGroup>
         </div>
       </section>
 

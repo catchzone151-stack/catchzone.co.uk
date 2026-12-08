@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readHash } from "@/lib/pricingHash";
 
 export interface PricingTab {
   /** Panel element id (also the category anchor). */
@@ -16,11 +17,28 @@ export interface PricingTab {
  * one panel at a time, arrow/Home/End keys, and any deep link — a category
  * (#care-plans) or an individual price (#essential-care, used by CatchZone
  * Connect) — selects the right tab and scrolls to the item.
+ *
+ * Choosing a category (click, tap or keyboard) brings the start of that
+ * category to just below the fixed site header and this sticky tab bar —
+ * both measured live, so it stays right at every breakpoint — with a smooth
+ * scroll unless the visitor prefers reduced motion.
  */
+
 export function PricingTabs({ tabs }: { tabs: PricingTab[] }) {
   const [enhanced, setEnhanced] = useState(false);
   const [active, setActive] = useState(tabs[0]!.anchor);
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const barRef = useRef<HTMLDivElement>(null);
+
+  /** Scrolls `el` to sit just below the header and the (stuck) tab bar. */
+  const scrollBelowBar = useCallback((el: HTMLElement, gap = 8) => {
+    const bar = barRef.current;
+    const offset = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.getBoundingClientRect().height : 140;
+    const y = Math.max(0, window.scrollY + el.getBoundingClientRect().top - offset - gap);
+    if (Math.abs(y - window.scrollY) < 2) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: y, behavior: (reduce ? "instant" : "smooth") as ScrollBehavior });
+  }, []);
 
   const panels = useCallback(
     () => tabs.map((t) => document.getElementById(t.anchor)).filter((el): el is HTMLElement => Boolean(el)),
@@ -49,21 +67,22 @@ export function PricingTabs({ tabs }: { tabs: PricingTab[] }) {
   /** Selects the tab containing `hash` (a panel or anything inside one) and scrolls to it. */
   const followHash = useCallback(
     (hash: string, scroll: boolean) => {
-      const id = decodeURIComponent(hash.replace(/^#/, ""));
-      if (!id || !/^[a-z0-9-]{1,60}$/.test(id)) return false;
+      const id = readHash(hash);
+      if (!id) return false;
       const target = document.getElementById(id);
       const panel = target?.closest<HTMLElement>("[data-pricing-panel]");
       if (!target || !panel) return false;
       setActive(panel.id);
       if (scroll) {
         requestAnimationFrame(() => {
-          panel.hidden = false;
-          target.scrollIntoView({ block: "start" });
+          // Hide the other panels first so the measurement matches the final layout.
+          for (const p of panels()) p.hidden = p !== panel;
+          scrollBelowBar(target, target === panel ? 8 : 24);
         });
       }
       return true;
     },
-    [],
+    [scrollBelowBar, panels],
   );
 
   useEffect(() => {
@@ -79,7 +98,13 @@ export function PricingTabs({ tabs }: { tabs: PricingTab[] }) {
     setActive(tab.anchor);
     // Keep the address in step so the view can be shared — without adding history entries.
     history.replaceState(null, "", `#${tab.anchor}`);
-    if (focus) tabRefs.current[(index + tabs.length) % tabs.length]?.focus();
+    if (focus) tabRefs.current[(index + tabs.length) % tabs.length]?.focus({ preventScroll: true });
+    // Show the new panel straight away so it can be measured, then bring its start into view.
+    const panel = document.getElementById(tab.anchor);
+    if (panel) {
+      for (const p of panels()) p.hidden = p !== panel;
+      requestAnimationFrame(() => scrollBelowBar(panel));
+    }
   }
 
   function onKeyDown(e: React.KeyboardEvent, index: number) {
@@ -91,7 +116,7 @@ export function PricingTabs({ tabs }: { tabs: PricingTab[] }) {
   }
 
   return (
-    <div className="sticky top-20 z-20 -mx-[var(--shell-pad)] border-y border-line bg-void/85 px-[var(--shell-pad)] backdrop-blur-md">
+    <div ref={barRef} data-pricing-tabs className="sticky top-20 z-20 -mx-[var(--shell-pad)] border-y border-line bg-void/85 px-[var(--shell-pad)] backdrop-blur-md">
       <div
         role={enhanced ? "tablist" : undefined}
         aria-label={enhanced ? "Pricing categories" : undefined}
