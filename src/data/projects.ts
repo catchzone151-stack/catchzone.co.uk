@@ -134,12 +134,14 @@ export const projects: Project[] = [
     shortDescription:
       "Exam preparation for the CSCS / CITB Health, Safety & Environment test and CSCS card routes.",
     type: "Mobile App",
-    status: "live",
-    statusLabel: "Live on Google Play · iOS coming soon",
+    // Dec 2026: the previous Google Play listing (com.catchzone.cscs) returns
+    // "Not found", so the app is shown as in development with no download link
+    // until a live listing is confirmed. Do not add a store URL without one.
+    status: "in-development",
+    statusLabel: "In development · not currently available to download",
     featured: true,
     heroAsset: "/assets/images/cscs/CSCSBanner.png",
-    platforms: ["Android — Google Play", "iOS — coming soon"],
-    iosNote: "iOS coming soon",
+    platforms: ["Android — in development", "iOS — in development"],
     capabilities: [
       "520-question CSCS / CITB HS&E practice bank",
       "Timed mock exam mode simulating the real CSCS Operatives Test (50 questions / 45 minutes)",
@@ -148,7 +150,6 @@ export const projects: Project[] = [
       "CSCS card route reference (CSCS MAP)",
       "Part of CatchZone's Construction & Trades product line",
     ],
-    playStoreUrl: "https://play.google.com/store/apps/details?id=com.catchzone.cscs",
     accent: {
       chassis: ["#232a35", "#0a0d12"],
       ring: "rgba(142,202,230,0.4)",

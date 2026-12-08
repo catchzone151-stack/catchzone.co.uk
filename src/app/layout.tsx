@@ -63,14 +63,17 @@ export const metadata: Metadata = {
       "CatchZone designs and builds apps, web platforms, business systems and complete connected digital ecosystems.",
     images: ["/og/catchzone.png"],
   },
+  // CatchZone orbital emblem (Dec 2026), derived from the logo's orbit and node.
+  // /favicon.ico at the root is the same file, for clients that request it directly.
   icons: {
     icon: [
-      { url: "/brand/favicon.ico", sizes: "any" },
-      { url: "/brand/catchzone-icon.svg", type: "image/svg+xml" },
-      { url: "/brand/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/brand/icon.svg", type: "image/svg+xml" },
+      { url: "/brand/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+      { url: "/brand/favicon-16x16.png", type: "image/png", sizes: "16x16" },
       { url: "/brand/icon-192.png", type: "image/png", sizes: "192x192" },
     ],
-    apple: "/brand/apple-touch-icon.png",
+    apple: { url: "/brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
   },
 };
 

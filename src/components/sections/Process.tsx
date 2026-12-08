@@ -50,7 +50,7 @@ const values = [
 const trust = [
   "CatchZone Ltd — a UK registered company in London",
   "Written proposals with clear payment stages",
-  "You own the website or software built for you once paid",
+  "Ownership and handover of your project agreed in writing",
   "Our own apps live on Google Play and the App Store",
   "Accessibility, performance and security built in",
 ];
@@ -114,7 +114,7 @@ export function Process() {
       <AtmosphereLayer tone="iris" />
       <div className="shell relative z-10">
         <SectionHeading
-          index="10"
+          index="09"
           eyebrow="Process & Trust"
           title="One build. Four stages. Built to last."
           description="Design and engineering move together, not handed between disconnected teams — each stage rises directly out of the one before it."

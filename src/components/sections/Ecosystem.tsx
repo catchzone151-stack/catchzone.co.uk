@@ -29,7 +29,7 @@ export function Ecosystem() {
       <div className="shell relative z-10 grid items-center gap-10 md:grid-cols-[0.55fr_0.45fr] md:gap-12">
         <Reveal>
           <div className="flex items-center gap-3">
-            <span className="mono text-xs text-accent-cyan">09</span>
+            <span className="mono text-xs text-accent-cyan">08</span>
             <span className="mono text-xs uppercase tracking-[0.2em] text-ink-faint">Flagship Service</span>
           </div>
           <h2 className="mt-4 font-display text-3xl font-bold leading-tight text-ink sm:text-4xl md:text-5xl">

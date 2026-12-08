@@ -4,7 +4,6 @@ import { AiAutomation } from "@/components/sections/AiAutomation";
 import { SpecialistProducts } from "@/components/sections/SpecialistProducts";
 import { WhatWeBuild } from "@/components/sections/WhatWeBuild";
 import { SupportStrip } from "@/components/sections/SupportStrip";
-import { SelectedWorkApps } from "@/components/sections/SelectedWorkApps";
 import { Ecosystem } from "@/components/sections/Ecosystem";
 import { Process } from "@/components/sections/Process";
 import { ProjectCTA } from "@/components/sections/ProjectCTA";
@@ -23,12 +22,12 @@ export default function HomePage() {
       {/* 01–04: the original scroll-controlled journey (IDEA → DESIGN → BUILD →
           SHIP), with art-directed dark and light versions of the same scene. */}
       <CinematicJourney />
-      {/* 05–10: the commercial story, in service-hierarchy order. */}
+      {/* 05–09: the commercial story, in service-hierarchy order. Published apps
+          and client work live on /work (linked from 07 and the navigation). */}
       <AiAutomation />
       <SpecialistProducts />
       <WhatWeBuild />
       <SupportStrip />
-      <SelectedWorkApps />
       <Ecosystem />
       <Process />
       {/* The final chapter: the people behind the work, then the call to build. */}

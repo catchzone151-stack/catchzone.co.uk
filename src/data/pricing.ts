@@ -9,8 +9,10 @@
  *   per-employee licence, or a tailored quotation. A starting price is never
  *   a final quotation.
  * - No delivery times, discounts, countdowns, "cheapest" claims, guarantees
- *   or unlimited usage. No VAT statement is made anywhere (owner to confirm
- *   VAT status — see docs/COMMERCIAL_2027.md).
+ *   or unlimited usage.
+ * - VAT: CatchZone Ltd is not VAT-registered (owner-confirmed, Dec 2026).
+ *   `VAT_STATEMENT` is shown once in each place a visitor reviews prices or a
+ *   quotation — never beside every price, and nothing is ever added to a price.
  * - Hosting, domains, third-party subscriptions, developer accounts and AI or
  *   telephony usage are agreed separately and stated as such.
  * - School HR licence maths lives in `src/lib/schoolHrPricing.ts`; this file
@@ -895,6 +897,9 @@ export const careTerms: string[] = [
 
 export const ADDITIONAL_WORK_HOURLY = 75;
 
+/** Owner-confirmed VAT status; shown discreetly where prices or quotations are reviewed. */
+export const VAT_STATEMENT = "CatchZone Ltd is not currently VAT-registered. No VAT is charged.";
+
 /** What every project agreement covers (payment terms section on /pricing). */
 export const projectTerms: { title: string; body: string }[] = [
   {
@@ -915,7 +920,7 @@ export const projectTerms: { title: string; body: string }[] = [
   },
   {
     title: "Ownership and handover",
-    body: "Once paid in full, you own the website or application built for you, with the access and documentation agreed in your proposal. CatchZone’s own products are licensed, not transferred.",
+    body: "Ownership, licensing and handover are set out in your written quotation and contract. Once paid in full, the bespoke deliverables agreed there are transferred as stated; third-party software, open-source libraries, hosting and external services stay under their own licences and terms, and CatchZone’s existing tools and products — such as School HR and Voice — are licensed, not transferred.",
   },
   {
     title: "Responsibilities and support",

@@ -194,9 +194,21 @@ test("start a project: approved service list, budgets, and step 2 defined for ev
   assert.equal(grouped.length, config.serviceOptions.length);
 });
 
-test("public copy rules: no VAT claims, cheapest/price-match/countdown wording, guarantees or unlimited promises", () => {
+test("VAT: one owner-confirmed statement (not VAT-registered); nothing ever says '+ VAT' or 'excluding VAT'", () => {
+  assert.equal(pricing.VAT_STATEMENT, "CatchZone Ltd is not currently VAT-registered. No VAT is charged.");
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of walk(path.join(root, "src")).filter((f) => /\.(tsx?|json)$/.test(f))) {
+    const t = fs.readFileSync(f, "utf8");
+    assert.ok(!/\+\s*VAT|excl(uding|\.)?\s*VAT|ex\.?\s*VAT|plus VAT|inc(luding|\.)?\s*VAT|20%\s*VAT/i.test(t), path.relative(root, f));
+  }
+  for (const page of ["src/app/pricing/page.tsx", "src/app/school-hr/overview/page.tsx", "src/app/voice/overview/page.tsx", "src/components/school-hr/SchoolHrCalculator.tsx", "src/components/forms/ProjectConfigurator.tsx"]) {
+    assert.ok(fs.readFileSync(path.join(root, page), "utf8").includes("VAT_STATEMENT"), `${page} shows the VAT statement`);
+  }
+});
+
+test("public copy rules: cheapest/price-match/countdown wording, guarantees or unlimited promises", () => {
   const text = JSON.stringify(pricing.offers) + JSON.stringify(pricing.pricingFaqs) + JSON.stringify(pricing.careTerms) + JSON.stringify(pricing.projectTerms) + JSON.stringify(pricing.categories);
-  assert.ok(!/\bVAT\b/.test(text), "no VAT statement until the owner confirms VAT status");
+  assert.ok(!/\bVAT\b/.test(text), "VAT appears only via VAT_STATEMENT, never beside individual prices");
   assert.ok(!/cheapest|lowest price|price[- ]match|countdown|limited time|coupon|% off|discount/i.test(text));
   assert.ok(!/loveholidays/i.test(text));
   for (const m of text.matchAll(/[^.!?"]*\bunlimited\b[^.!?"]*/gi)) assert.ok(/not unlimited|nothing is unlimited|no unlimited|not unlimited/i.test(m[0]) || /\bnot\b/i.test(m[0]), m[0]);

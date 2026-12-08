@@ -11,8 +11,8 @@ export function Footer() {
           {/* Full logo: the slogan is legible at this size. */}
           <CompanyLogo className="h-auto w-[280px]" />
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-ink-muted">
-            Apps. Web platforms. Business systems. Connected digital
-            ecosystems — designed and built as one.
+            AI automation. Websites. Apps and business systems. Connected
+            digital ecosystems — designed, built and supported as one.
           </p>
         </div>
 

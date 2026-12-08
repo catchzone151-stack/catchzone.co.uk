@@ -19,7 +19,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function WorkPage() {
   // Live apps in the owner-approved order (IslamQuest last; no separate featured hero).
-  const LIVE_ORDER = ["lumi", "cscs", "rawdah-cycle", "islamquest"];
+  const LIVE_ORDER = ["lumi", "rawdah-cycle", "islamquest"];
   const live = featuredProjects
     .filter((p) => p.status === "live")
     .sort((a, b) => LIVE_ORDER.indexOf(a.slug) - LIVE_ORDER.indexOf(b.slug));
@@ -131,7 +131,7 @@ export default function WorkPage() {
         <section className="pb-16 md:pb-20">
           <div className="shell">
             <h2 className="font-display text-xl font-bold text-ink">Live</h2>
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            <div className={`mt-8 grid gap-6 sm:grid-cols-2 ${live.length % 3 === 0 ? "lg:grid-cols-3" : "xl:grid-cols-4"}`}>
               {live.map((project, i) => (
                 <ProjectCard key={project.slug} project={project} delay={i * 0.06} />
               ))}

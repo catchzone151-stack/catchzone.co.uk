@@ -84,7 +84,7 @@ python3 scripts/brand/vectorise_logo.py <folder with the approved PNGs> public/b
 | Desktop/tablet header (≥640 px) | `/brand/catchzone-logo-dark.svg` | `/brand/catchzone-logo-light.svg` | 58–64 px tall, no plate/tile |
 | Mobile header (<640 px) | `/brand/catchzone-wordmark-dark.svg` | `/brand/catchzone-wordmark-light.svg` | compact wordmark; slogan unreadable at this size |
 | Footer | `/brand/catchzone-logo-dark.svg` | `/brand/catchzone-logo-light.svg` | 280 px wide; slogan legible |
-| Favicon / app icons | `/brand/catchzone-icon.svg`, `favicon.ico`, `icon-*.png`, `apple-touch-icon.png` | — | approved "Z" glyph |
+| Favicon / app icons | `/favicon.ico` (16/32/48), `/brand/icon.svg`, `/brand/favicon-{16x16,32x32}.png`, `/brand/icon-{192,512}.png`, `/brand/apple-touch-icon.png` | — | orbital emblem (Dec 2026): the logo’s orbit and node on a graphite tile, replacing the earlier “Z” glyph; source and heavier small-size variant generated from the logo’s ellipse |
 | Social / schema | `/og/catchzone.png`, `/brand/catchzone-logo-schema.png` | — | rendered from the vectors |
 
 Component: `src/components/brand/CompanyLogo.tsx` (`variant="full" | "compact"`).

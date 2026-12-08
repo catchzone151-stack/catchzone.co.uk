@@ -67,9 +67,9 @@ export interface ServicePage {
 }
 
 const AI_PRIVACY = [
-  "Configured only from information you approve — nothing is scraped or invented.",
+  "Configured from information you approve, with safeguards and a hand-over to your team — AI can make mistakes, so it is tested before launch and monitored afterwards.",
   "Conversation and enquiry data is handled under a written data-processing agreement.",
-  "No personal details are used to train public AI models.",
+  "Keeping personal details out of public AI model training is a requirement of the provider, processing terms and configuration we agree with you.",
   "Access is limited to the people who need it, with clear retention periods agreed with you.",
   "A clear notice tells customers they are using an automated assistant.",
 ];
@@ -84,7 +84,7 @@ export const servicePages: Record<ServicePage["slug"], ServicePage> = {
       `AI website assistants, AI receptionists, digital concierges and workflow automation for UK businesses — scoped clearly, from a ${P("automation-review")} Business Automation Review.`,
     name: "AI & Business Automation",
     eyebrow: "01 · AI & Business Automation",
-    h1: "Answer every customer. Automate the busywork.",
+    h1: "Help more customers. Automate the busywork.",
     lead:
       "Website assistants, telephone receptionists, digital concierges and automated workflows — set up around your business, your information and your rules, and supported by the team that builds them.",
     heroOffers: ["automation-review", "business-automation", "ai-assistant", "ai-receptionist"],
@@ -229,7 +229,7 @@ export const servicePages: Record<ServicePage["slug"], ServicePage> = {
       },
       {
         q: "Is our data safe?",
-        a: "We only use information you approve, agree retention with you, limit access and work under a written data-processing agreement. Personal details are not used to train public AI models.",
+        a: "We only use information you approve, agree retention with you, limit access and work under a written data-processing agreement. Keeping personal details out of public AI model training is a requirement when we select the provider and configure your deployment, confirmed in writing before launch.",
       },
     ],
     related: [
@@ -373,7 +373,7 @@ export const servicePages: Record<ServicePage["slug"], ServicePage> = {
       `An AI receptionist that answers calls, handles common questions, takes messages and forwards urgent calls. From ${setup("ai-receptionist")} to implement, managed from ${monthly("ai-receptionist")}/month.`,
     name: "AI Receptionists",
     eyebrow: "AI & Business Automation",
-    h1: "Never let a missed call become missed work.",
+    h1: "Stop missed calls becoming missed work.",
     lead:
       "An AI telephone receptionist that answers with your greeting, handles common questions, takes messages and passes urgent calls on — during busy hours and out of hours.",
     heroOffers: ["ai-receptionist"],
@@ -389,7 +389,7 @@ export const servicePages: Record<ServicePage["slug"], ServicePage> = {
       ],
     },
     solution: {
-      title: "Every call answered, every message useful",
+      title: "More calls answered, more useful messages",
       body: [
         "The receptionist answers with your business greeting, handles the questions you approve, and captures who called, why and how urgent it is.",
         "You receive a clear summary by email. Urgent calls can be forwarded to a number you choose, following the rules you set.",

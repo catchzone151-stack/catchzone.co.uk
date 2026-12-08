@@ -14,6 +14,7 @@ import {
   type ProjectBrief,
 } from "@/data/project-config";
 import {
+  VAT_STATEMENT,
   combinationName,
   entryAmount,
   findCombination,
@@ -437,6 +438,7 @@ export function ProjectConfigurator() {
                   onSelect={setBudget}
                 />
               </div>
+              <p className="mt-4 text-xs text-ink-faint">{VAT_STATEMENT}</p>
             </div>
           )}
 

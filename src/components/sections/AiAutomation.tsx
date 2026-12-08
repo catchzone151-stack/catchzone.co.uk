@@ -9,7 +9,7 @@ import { formatPrice, offerById } from "@/data/pricing";
 const SERVICES: { title: string; body: string; href: string; glyph: AiGlyphId }[] = [
   {
     title: "AI Website Assistants",
-    body: "Answers customer questions from your approved information, day and night, and sends enquiries to your inbox.",
+    body: "Answers customer questions from your approved information — including outside office hours — and sends enquiries to your inbox.",
     href: "/services/ai-assistants",
     glyph: "assistant",
   },
@@ -55,7 +55,7 @@ export function AiAutomation() {
           <SectionHeading
             index="05"
             eyebrow="AI & Business Automation"
-            title="Answer every customer. Automate the busywork."
+            title="Help more customers. Automate the busywork."
             description="Website assistants, telephone receptionists, digital concierges and automated workflows — set up around your business, your information and your rules."
           />
           <Reveal delay={0.08}>

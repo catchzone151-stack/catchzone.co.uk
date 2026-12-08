@@ -105,13 +105,19 @@ await test("IslamQuest and Rawdah Cycle: live on Google Play AND the App Store (
   assert.match(bySlug["rawdah-cycle"].shortDescription, /completely free/i);
 });
 
-await test("Lumi and CSCS: Google Play only, 'iOS coming soon', no App Store URL", () => {
-  for (const s of ["lumi", "cscs"]) {
-    assert.ok(bySlug[s].playStoreUrl?.startsWith("https://play.google.com/store/apps/details?id="));
-    assert.equal(bySlug[s].appStoreUrl, undefined);
-    assert.equal(bySlug[s].statusLabel, "Live on Google Play · iOS coming soon");
-    assert.equal(bySlug[s].iosNote, "iOS coming soon");
-  }
+await test("Lumi: Google Play only, 'iOS coming soon', no App Store URL", () => {
+  assert.equal(bySlug.lumi.playStoreUrl, "https://play.google.com/store/apps/details?id=com.catchzone.lumi");
+  assert.equal(bySlug.lumi.appStoreUrl, undefined);
+  assert.equal(bySlug.lumi.statusLabel, "Live on Google Play · iOS coming soon");
+  assert.equal(bySlug.lumi.iosNote, "iOS coming soon");
+});
+
+await test("CSCS: in development, no download links (its Google Play listing returns 'Not found')", () => {
+  assert.equal(bySlug.cscs.status, "in-development");
+  assert.equal(bySlug.cscs.playStoreUrl, undefined);
+  assert.equal(bySlug.cscs.appStoreUrl, undefined);
+  assert.match(bySlug.cscs.statusLabel, /^In development/);
+  assert.ok(!/live/i.test(bySlug.cscs.statusLabel), bySlug.cscs.statusLabel);
 });
 
 await test("no dated iOS promises ('October 2026', 'planned for December 2026') anywhere in src", () => {

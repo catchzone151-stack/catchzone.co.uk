@@ -15,7 +15,7 @@ import {
   schoolHrQuote,
   type SchoolHrPlanId,
 } from "@/lib/schoolHrPricing";
-import { formatGBP } from "@/data/pricing";
+import { formatGBP, VAT_STATEMENT } from "@/data/pricing";
 
 /** Fired on /school-hr so the enquiry form picks up the calculator's selection in place. */
 export const HR_QUOTE_EVENT = "cz-hr-quote";
@@ -234,7 +234,7 @@ export function SchoolHrCalculator({
         <p className="max-w-xl text-xs leading-relaxed text-ink-faint">
           {staff && staff >= SCHOOL_HR_LARGE_STAFF
             ? SCHOOL_HR_TAILORED_NOTE
-            : `${selected ? `${selected.plan.name}, ${staff} staff. ` : ""}First-year estimate = annual licence + onboarding from ${formatGBP(SCHOOL_HR_ONBOARDING_FROM)}. Final pricing follows your school’s agreed scope; trusts and multi-school arrangements are tailored.`}
+            : `${selected ? `${selected.plan.name}, ${staff} staff. ` : ""}First-year estimate = annual licence + onboarding from ${formatGBP(SCHOOL_HR_ONBOARDING_FROM)}. Final pricing follows your school’s agreed scope; trusts and multi-school arrangements are tailored. ${VAT_STATEMENT}`}
         </p>
         <a
           href={quoteHref}

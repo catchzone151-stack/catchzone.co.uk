@@ -241,25 +241,24 @@ for (const theme of ["dark", "light"]) {
     await page.goto(`${BASE}/work`, { waitUntil: "networkidle" });
     const grid = page.locator("h2:text-is('Live') + div");
     const titles = await grid.locator("h3").allTextContents();
-    check(titles.join("|") === "Lumi|IEH: CSCS Test Prep|Rawdah Cycle|IslamQuest", `${theme} @${w}: Live order ${titles.join(", ")}`);
+    check(titles.join("|") === "Lumi|Rawdah Cycle|IslamQuest", `${theme} @${w}: Live order ${titles.join(", ")}`);
     check(!(await page.locator("main").textContent()).includes("Featured Build"), `${theme} @${w}: no IslamQuest featured hero on /work`);
     check((await page.getByRole("heading", { name: "VillageFront" }).count()) === 1, `${theme} @${w}: VillageFront card kept`);
     const ext = await grid.locator("a[target=_blank]").evaluateAll((as) => as.map((a) => [a.getAttribute("aria-label"), a.href, a.rel]));
     const want = [
       ["Get Lumi on Google Play (opens in a new tab)", "https://play.google.com/store/apps/details?id=com.catchzone.lumi"],
-      ["Get IEH: CSCS Test Prep on Google Play (opens in a new tab)", "https://play.google.com/store/apps/details?id=com.catchzone.cscs"],
       ["Get Rawdah Cycle on Google Play (opens in a new tab)", "https://play.google.com/store/apps/details?id=com.catchzone.rawdahcycle"],
       ["Get Rawdah Cycle on the App Store (opens in a new tab)", "https://apps.apple.com/gb/app/rawdah-islamic-period-tracker/id6816722339"],
       ["Get IslamQuest on Google Play (opens in a new tab)", "https://play.google.com/store/apps/details?id=com.islamquest.app"],
       ["Get IslamQuest on the App Store (opens in a new tab)", "https://apps.apple.com/gb/app/islamquest/id6786728172"],
     ];
-    check(JSON.stringify(ext.map(([l, h]) => [l, h])) === JSON.stringify(want) && ext.every(([, , r]) => r.includes("noreferrer")), `${theme} @${w}: Work card store links exact (Lumi/CSCS Play only)`);
+    check(JSON.stringify(ext.map(([l, h]) => [l, h])) === JSON.stringify(want) && ext.every(([, , r]) => r.includes("noreferrer")), `${theme} @${w}: Work card store links exact (Lumi Play only; CSCS in development, no badge)`);
     await grid.getByRole("link", { name: /IslamQuest/ }).first().click();
     await page.waitForURL("**/work/islamquest");
     check(true, `${theme} @${w}: IslamQuest card opens /work/islamquest`);
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(ov <= 0, `${theme} @${w}: IslamQuest case study has no horizontal overflow`);
-    for (const [slug, both] of [["islamquest", true], ["rawdah-cycle", true], ["lumi", false], ["cscs", false]]) {
+    for (const [slug, both] of [["islamquest", true], ["rawdah-cycle", true], ["lumi", false]]) {
       // "load", not "networkidle": case studies stream trailer video.
       await page.goto(`${BASE}/work/${slug}`, { waitUntil: "load" });
       await page.waitForTimeout(400);
@@ -269,6 +268,12 @@ for (const theme of ["dark", "light"]) {
         both ? links.some((h) => h.includes("apps.apple.com")) && links.some((h) => h.includes("play.google.com")) : links.every((h) => h.includes("play.google.com")) && /iOS coming soon/i.test(text) && !/planned for|October 2026|December 2026/i.test(text),
         `${theme} @${w}: /work/${slug} availability (${both ? "Google Play + App Store" : "Google Play, iOS coming soon, no dated promise"})`,
       );
+    }
+    await page.goto(`${BASE}/work/cscs`, { waitUntil: "load" });
+    await page.waitForTimeout(400);
+    {
+      const storeLinks = await page.locator("main a").evaluateAll((as) => as.filter((a) => /play\.google|apps\.apple/.test(a.href)).length);
+      check(storeLinks === 0 && /In Development/i.test(await page.locator("main").textContent()), `${theme} @${w}: /work/cscs in development, no store badge`);
     }
     if (w === 1440) {
       await page.goto(`${BASE}/work`, { waitUntil: "networkidle" });

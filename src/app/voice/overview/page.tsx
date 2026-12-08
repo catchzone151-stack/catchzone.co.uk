@@ -3,6 +3,7 @@ import { OverviewList, OverviewSection, OverviewSheet } from "@/components/print
 import { LANGUAGE_COUNT } from "@/data/voice/languages";
 import { VOICE_PRICING_NOTE, VOICE_START_OPTIONS } from "@/data/voice/commercial";
 import { pageMetadata } from "@/lib/seo";
+import { VAT_STATEMENT } from "@/data/pricing";
 
 /** A printable copy of the Voice business information — not a separate landing page. */
 export const metadata: Metadata = pageMetadata({
@@ -96,6 +97,7 @@ export default function VoiceOverviewPage() {
           Book a demonstration, request a quotation or discuss a pilot at catchzone.co.uk/voice/business, or email
           info@catchzone.co.uk.
         </p>
+        <p className="mt-2">{VAT_STATEMENT}</p>
       </OverviewSection>
     </OverviewSheet>
   );

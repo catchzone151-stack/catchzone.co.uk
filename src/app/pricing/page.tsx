@@ -11,6 +11,7 @@ import { OpenConnectButton } from "@/components/connect/OpenConnectButton";
 import { isBookable } from "@/data/booking";
 import {
   careTerms,
+  VAT_STATEMENT,
   categories,
   formatGBP,
   formatPrice,
@@ -334,6 +335,7 @@ export default function PricingPage() {
               </tbody>
             </table>
           </div>
+          <p className="mt-4 text-sm text-ink-faint">{VAT_STATEMENT}</p>
 
           <h3 className="mt-14 font-display text-xl font-bold text-ink md:text-2xl">What every proposal covers</h3>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

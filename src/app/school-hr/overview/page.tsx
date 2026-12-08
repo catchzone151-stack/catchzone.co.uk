@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { OverviewList, OverviewSection, OverviewSheet } from "@/components/print/OverviewSheet";
 import { PACKAGES } from "@/data/schoolHr";
-import { formatGBP, paymentTerms } from "@/data/pricing";
+import { formatGBP, paymentTerms, VAT_STATEMENT } from "@/data/pricing";
 import {
   SCHOOL_HR_ONBOARDING_FROM,
   SCHOOL_HR_PLAN_IDS,
@@ -101,7 +101,7 @@ export default function SchoolHrOverviewPage() {
         <p className="mt-3">
           Published list prices: employees × monthly rate × 12, or the minimum annual fee if higher. First-year estimate =
           annual licence + onboarding from {formatGBP(SCHOOL_HR_ONBOARDING_FROM)}. Your written quotation confirms the
-          final figure.
+          final figure. {VAT_STATEMENT}
         </p>
       </OverviewSection>
 
