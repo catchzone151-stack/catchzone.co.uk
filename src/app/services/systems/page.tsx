@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ServiceQuestions } from "@/components/services/ServiceQuestions";
 import Link from "next/link";
 import { services } from "@/data/services";
 import { ServiceHero } from "@/components/work/ServiceHero";
@@ -60,6 +61,7 @@ export default function SystemsServicePage() {
           </p>
         </div>
       </section>
+      <ServiceQuestions topic="systems" />
     </div>
   );
 }
