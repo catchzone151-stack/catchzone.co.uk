@@ -91,6 +91,14 @@ const nextConfig = (phase) => ({
         ],
       },
       {
+        // Device-specific redirects must never be reused for another visitor.
+        source: "/download/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, follow" },
+        ],
+      },
+      {
         source: "/apps/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
