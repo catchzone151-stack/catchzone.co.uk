@@ -35,6 +35,7 @@ export const dynamic = "force-dynamic";
 const TIMESCALES = new Map<string, string>(TIMESCALE_OPTIONS.map((o) => [o.id, o.label]));
 const PREFERENCES = new Map<string, string>(CONTACT_PREFERENCES.map((o) => [o.id, o.label]));
 const isRateLimited = createRateLimiter(10 * 60 * 1000, 5);
+const MAX_BODY_BYTES = 32 * 1024;
 
 function fail(reason: string, status: number) {
   return NextResponse.json({ ok: false, reason }, { status });
@@ -63,9 +64,13 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   if (isRateLimited(clientIp(request))) return fail("rate_limited", 429);
 
+  // A genuine enquiry is a few kilobytes; refuse oversized bodies before parsing them.
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return fail("too_large", 413);
   let raw: Record<string, unknown>;
   try {
-    raw = await request.json();
+    const body = await request.text();
+    if (body.length > MAX_BODY_BYTES) return fail("too_large", 413);
+    raw = JSON.parse(body);
   } catch {
     return fail("invalid_body", 400);
   }

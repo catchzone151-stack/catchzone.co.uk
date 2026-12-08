@@ -217,6 +217,15 @@ await test("validation: missing name/email (message only for a general enquiry),
   assert.equal(fetchCalls.length, 0);
 });
 
+await test("oversized bodies are refused before parsing (413), nothing sent", async () => {
+  setEnv({ RESEND_API_KEY: "re_test_key" });
+  resendOk();
+  const res = await route.POST(req({ ...valid, message: "x".repeat(40 * 1024) }));
+  assert.equal(res.status, 413);
+  assert.equal((await res.json()).reason, "too_large");
+  assert.equal(fetchCalls.length, 0);
+});
+
 await test("length limits: long message truncated to 3000 chars; long organisation trimmed", async () => {
   setEnv({ RESEND_API_KEY: "re_test_key" });
   resendOk();
