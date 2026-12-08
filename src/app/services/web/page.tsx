@@ -13,7 +13,7 @@ import { AccordionGroup } from "@/components/ui/AccordionGroup";
 const service = services.find((s) => s.slug === "web")!;
 
 export const metadata: Metadata = pageMetadata({
-  title: "Bespoke Website & Web Platform Development | CatchZone",
+  title: "Business Website Design & Development London | CatchZone",
   description: `Website health checks (${formatPrice(offerById("website-health-check")!.price)}), essential business websites (${formatPrice(offerById("essential-website")!.price).toLowerCase()}) and bespoke websites and web platforms — fast, accessible and built around your brand.`,
   path: "/services/web",
 });
