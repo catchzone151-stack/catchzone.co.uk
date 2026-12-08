@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ServiceQuestions } from "@/components/services/ServiceQuestions";
 import Link from "next/link";
 import { services } from "@/data/services";
 import { ServiceHero } from "@/components/work/ServiceHero";
@@ -9,7 +10,7 @@ import { breadcrumbJsonLd, jsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo
 const service = services.find((s) => s.slug === "systems")!;
 
 export const metadata: Metadata = pageMetadata({
-  title: "Custom Business Software, Portals & Automation | CatchZone",
+  title: "Bespoke Business Software & Customer Portals UK | CatchZone",
   description: "Bespoke business software — admin systems, dashboards, client portals, booking and workflow automation that replace spreadsheets and disconnected tools.",
   path: "/services/systems",
 });
@@ -60,6 +61,7 @@ export default function SystemsServicePage() {
           </p>
         </div>
       </section>
+      <ServiceQuestions topic="systems" />
     </div>
   );
 }

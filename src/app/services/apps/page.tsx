@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ServiceQuestions } from "@/components/services/ServiceQuestions";
 import Link from "next/link";
 import { services } from "@/data/services";
 import { projects } from "@/data/projects";
@@ -12,7 +13,7 @@ const service = services.find((s) => s.slug === "apps")!;
 const relatedProjects = projects.filter((p) => p.type === "Mobile App" && p.status !== "product-lab");
 
 export const metadata: Metadata = pageMetadata({
-  title: "Mobile App Development — iOS & Android Apps | CatchZone",
+  title: "Mobile App Development London & UK | CatchZone",
   description: "Custom mobile and web app development — iOS and Android apps, progressive web apps and SaaS platforms engineered around how your product or business actually works.",
   path: "/services/apps",
 });
@@ -58,6 +59,7 @@ export default function AppsServicePage() {
           </div>
         </section>
       )}
+      <ServiceQuestions topic="apps" />
     </div>
   );
 }

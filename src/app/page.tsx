@@ -11,8 +11,8 @@ import { TeamPreview } from "@/components/team/TeamPreview";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "CatchZone — Bespoke Software Development Company UK",
-  description: "CatchZone Ltd is a UK bespoke software development company building AI automation, websites, apps and business systems — and the team behind CatchZone Voice and School HR.",
+  title: "Bespoke Software Development London & UK | CatchZone",
+  description: "London-based CatchZone Ltd builds business websites, mobile apps, bespoke software and AI automation for UK businesses. Explore pricing and our work.",
   path: "/",
 });
 
