@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ServiceQuestions } from "@/components/services/ServiceQuestions";
 import { services } from "@/data/services";
 import { ServiceHero } from "@/components/work/ServiceHero";
 import { ServiceBody } from "@/components/work/ServiceBody";
@@ -82,6 +83,7 @@ export default function WebServicePage() {
           </p>
         </div>
       </section>
+      <ServiceQuestions topic="web" />
     </div>
   );
 }
