@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -31,7 +32,7 @@ export default function PrivacyPage() {
             this website, including its project enquiry form.
           </p>
 
-          <p><strong>Lumi has a dedicated policy.</strong> Lumi has no account or cloud sync for health records. The account and cloud-storage sections below do not describe Lumi. Read the <a className="underline" href="/lumi/privacy/">Lumi Privacy Policy</a> for local health records, store billing and backup details.</p>
+          <p><strong>Lumi has a dedicated policy.</strong> Lumi has no account or cloud sync for health records. The account and cloud-storage sections below do not describe Lumi. Read the <Link className="underline" href="/lumi/privacy/">Lumi Privacy Policy</Link> for local health records, store billing and backup details.</p>
 
           <h2>1. Information We Collect — Applications</h2>
           <p>

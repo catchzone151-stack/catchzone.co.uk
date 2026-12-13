@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Lumi Privacy Policy",
@@ -83,7 +84,7 @@ export default function LumiPrivacyPage() {
             </section>
           ))}
           <p>Contact: <a className="underline" href="mailto:info@catchzone.co.uk">info@catchzone.co.uk</a></p>
-          <p><a className="underline" href="/privacy/">CatchZone general privacy policy</a></p>
+          <p><Link className="underline" href="/privacy/">CatchZone general privacy policy</Link></p>
         </div>
       </article>
     </main>
