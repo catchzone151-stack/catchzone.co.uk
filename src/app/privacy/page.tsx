@@ -15,7 +15,7 @@ export default function PrivacyPage() {
           CatchZone – Privacy Policy
         </h1>
         <p className="mt-3 text-sm text-ink-muted">
-          Effective Date: 1 January 2026 · Last updated: 7 December 2026
+          Effective Date: 1 January 2026 · Last updated: 13 December 2026
         </p>
 
         <div className="prose-privacy mt-10 space-y-6 text-sm leading-relaxed text-ink-muted [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-ink">
@@ -28,12 +28,14 @@ export default function PrivacyPage() {
           </p>
           <p>
             This policy applies to CatchZone applications — including{" "}
-            <strong>IslamQuest</strong>, <strong>Lumi</strong>,{" "}
+            <strong>IslamQuest</strong>,{" "}
             <strong>Rawdah Cycle</strong> and <strong>IEH: CSCS Test Prep</strong>,
-            and any other applications developed by CatchZone Ltd — and to
+            and other applications where no dedicated policy applies — and to
             this website, including its enquiry forms and the CatchZone Voice
             live demo.
           </p>
+
+          <p><strong>Lumi has a dedicated policy.</strong> Lumi has no account or cloud sync for health records. The account and cloud-storage sections below do not describe Lumi. Read the <a className="underline" href="/lumi/privacy/">Lumi Privacy Policy</a> for local health records, store billing and backup details.</p>
 
           <h2>1. Information We Collect — Applications</h2>
           <p>
