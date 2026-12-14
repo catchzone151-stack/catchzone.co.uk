@@ -37,6 +37,10 @@ const sections = [
     "body": "Lumi does not sell menstrual records, show ads, or use an advertising tracker or app-usage analytics service. No separate crash-reporting service is configured in Lumi. This does not mean the installed app never connects to the internet: purchase verification can contact RevenueCat and the app store, which may process operational diagnostics. If you choose to rate the app, the store handles the rating. Opening external links or using a hosted browser preview also involves the website/browser and their own privacy practices; this policy is not a promise about a website host’s access logs."
   },
   {
+    "title": "App updates",
+    "body": "On installed apps, Lumi may check the relevant app store for a newer version. Google Play or Apple may process standard technical information, such as your network address, during this check. Lumi does not send your menstrual records, notes, name or app-lock information with the update check. Update notices are optional; installing updates is handled by the relevant store."
+  },
+  {
     "title": "Local reminders and notifications",
     "body": "Reminders are optional and scheduled locally by the Android or iOS operating system, using the reminder preferences and dates needed for scheduling. Lumi does not send your health records to a remote push-notification server. You can change or disable reminders in Settings and manage notification permission and lock-screen visibility in your device settings. Reminder wording is designed to be discreet, but the app name, timing or context may still reveal that you use Lumi or allow someone to infer health information. An app PIN does not hide notifications from the operating system or anyone who can see them. Native reminders are not available in the browser preview."
   },
