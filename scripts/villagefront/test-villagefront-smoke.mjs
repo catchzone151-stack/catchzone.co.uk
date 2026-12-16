@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const port = Number(process.env.VILLAGEFRONT_SMOKE_PORT ?? 4387);
-const base = `http://127.0.0.1:${port}`;
+const base = `http://localhost:${port}`;
 const nextBin = path.join(root, "node_modules/next/dist/bin/next");
 const childEnv = { ...process.env, PORT: String(port), VOICE_DEMO_ENABLED: "false" };
 for (const name of [
@@ -31,6 +31,17 @@ server.stderr.on("data", (chunk) => { output += chunk.toString(); });
 
 async function get(pathname, options = {}) {
   return fetch(`${base}${pathname}`, { redirect: "manual", ...options });
+}
+function assertPrivateHeaders(response) {
+  assert.match(response.headers.get("cache-control") ?? "", /private.*no-store.*max-age=0/i);
+  assert.match(response.headers.get("referrer-policy") ?? "", /^no-referrer$/i);
+  assert.match(response.headers.get("x-robots-tag") ?? "", /noindex.*nofollow.*noarchive/i);
+  assert.match(response.headers.get("x-frame-options") ?? "", /^DENY$/i);
+  assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/i);
+}
+function assertNoSyntheticRecoveryValues(value, values) {
+  const text = String(value);
+  for (const secret of values) assert.ok(!text.includes(secret), "synthetic recovery value leaked into response");
 }
 async function waitReady() {
   const until = Date.now() + 45_000;
@@ -142,17 +153,12 @@ try {
     "/villagefront/job/index.html",
     "/apps/villagefront/invite",
     `/apps/villagefront/invite/${"a".repeat(64)}`,
-    "/apps/villagefront/recover?access_token=synthetic-access-token&refresh_token=synthetic-refresh-token",
   ];
   for (const pathname of privatePaths) {
     await test(`${pathname.split("?")[0]} has private no-store, no-referrer and frame-deny headers`, async () => {
       const response = await get(pathname);
       assert.equal(response.status, 200);
-      assert.match(response.headers.get("cache-control") ?? "", /private.*no-store.*max-age=0/i);
-      assert.match(response.headers.get("referrer-policy") ?? "", /^no-referrer$/i);
-      assert.match(response.headers.get("x-robots-tag") ?? "", /noindex.*nofollow.*noarchive/i);
-      assert.match(response.headers.get("x-frame-options") ?? "", /^DENY$/i);
-      assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/i);
+      assertPrivateHeaders(response);
       const html = await response.text();
       assert.doesNotMatch(html, /access_token|refresh_token|synthetic-access-token|synthetic-refresh-token|villagefront:\/\//i);
       const sensitiveLinks = [...html.matchAll(/\b(?:href|src)=["']([^"']+)/gi)]
@@ -161,6 +167,56 @@ try {
       assert.deepEqual(sensitiveLinks, []);
     });
   }
+  const syntheticRecoveryValues = [
+    "VF_ACCESS_REGRESSION_4c72d1f8a93e",
+    "VF_REFRESH_REGRESSION_9b36e2a1c75d",
+    "VF_UNRELATED_QUERY_REGRESSION_6a18d9f0",
+  ];
+  const recoveryAccess = syntheticRecoveryValues[0];
+  const recoveryRefresh = syntheticRecoveryValues[1];
+  const unrelatedQuery = syntheticRecoveryValues[2];
+  await test("recovery query redirects to the exact clean same-origin path with private headers", async () => {
+    const response = await get(
+      `/apps/villagefront/recover?access_token=${recoveryAccess}&refresh_token=${recoveryRefresh}&campaign=${unrelatedQuery}`,
+    );
+    assert.equal(response.status, 307);
+    assertPrivateHeaders(response);
+    const location = response.headers.get("location");
+    assert.ok(location);
+    const target = new URL(location, base);
+    assert.equal(target.origin, base);
+    assert.equal(target.pathname, "/apps/villagefront/recover");
+    assert.equal(target.search, "");
+    assert.equal(target.hash, "");
+    assertNoSyntheticRecoveryValues(location, syntheticRecoveryValues);
+    assertNoSyntheticRecoveryValues([...response.headers].flat().join("\n"), syntheticRecoveryValues);
+    assertNoSyntheticRecoveryValues(await response.text(), syntheticRecoveryValues);
+
+    const finalResponse = await get(target.pathname);
+    assert.equal(finalResponse.status, 200);
+    assertPrivateHeaders(finalResponse);
+    assert.equal(new URL(finalResponse.url).pathname, "/apps/villagefront/recover");
+    assert.equal(new URL(finalResponse.url).search, "");
+    const html = await finalResponse.text();
+    assertNoSyntheticRecoveryValues(html, syntheticRecoveryValues);
+    assertNoSyntheticRecoveryValues([...finalResponse.headers].flat().join("\n"), syntheticRecoveryValues);
+    assert.doesNotMatch(html, /access_token|refresh_token|villagefront:\/\//i);
+    assert.match(html, /request a new recovery email/i);
+    assert.match(html, /href="\/apps\/villagefront\/support"/i);
+  });
+  await test("unrelated recovery query parameters are removed without rendering", async () => {
+    const response = await get(`/apps/villagefront/recover?campaign=${unrelatedQuery}&theme=dark`);
+    assert.equal(response.status, 307);
+    assertPrivateHeaders(response);
+    const location = response.headers.get("location");
+    assert.ok(location);
+    const target = new URL(location, base);
+    assert.equal(target.pathname, "/apps/villagefront/recover");
+    assert.equal(target.search, "");
+    assertNoSyntheticRecoveryValues(location, syntheticRecoveryValues);
+    assertNoSyntheticRecoveryValues([...response.headers].flat().join("\n"), syntheticRecoveryValues);
+    assertNoSyntheticRecoveryValues(await response.text(), syntheticRecoveryValues);
+  });
   await test("job helper keeps the secret in the fragment, safely decodes malformed input and loads no third-party scripts", async () => {
     const [htmlResponse, jsResponse] = await Promise.all([
       get("/villagefront/job"),

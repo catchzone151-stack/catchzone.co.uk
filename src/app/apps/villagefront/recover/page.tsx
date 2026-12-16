@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { StripRecoveryUrl } from "@/components/villagefront/StripRecoveryUrl";
 
-export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "VillageFront account recovery | CatchZone",
   robots: { index: false, follow: false, googleBot: { index: false, follow: false, noarchive: true } },

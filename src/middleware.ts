@@ -12,12 +12,23 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // The App Router includes the request URL in its streamed Flight payload.
-  // Strip auth query data before rendering the recovery fallback so tokens
-  // never appear in HTML, scripts or framework navigation state.
+  // Redirect before rendering so no incoming recovery query can enter HTML,
+  // scripts, headers or framework navigation state.
   if (pathname === "/apps/villagefront/recover" && request.nextUrl.search) {
     const cleanUrl = request.nextUrl.clone();
     cleanUrl.search = "";
-    return NextResponse.rewrite(cleanUrl);
+    cleanUrl.hash = "";
+    const response = NextResponse.redirect(cleanUrl, 307);
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    response.headers.set("X-Frame-Options", "DENY");
+    response.headers.set(
+      "Content-Security-Policy",
+      "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
+    );
+    response.headers.set("X-Content-Type-Options", "nosniff");
+    return response;
   }
 
   // VillageFront now has real App Router pages and explicit redirects under
