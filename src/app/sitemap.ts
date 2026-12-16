@@ -36,6 +36,13 @@ const staticRoutes: [route: string, lastModified: string][] = [
   ["/careers", "2026-11-15"],
   ["/start-a-project", COMMERCIAL_2027],
   ["/privacy", COMMERCIAL_2027],
+  ["/work/villagefront", "2026-12-16"],
+  ["/villagefront/maple", "2026-12-16"],
+  ["/apps/villagefront/privacy", "2026-12-16"],
+  ["/apps/villagefront/terms", "2026-12-16"],
+  ["/apps/villagefront/support", "2026-12-16"],
+  ["/apps/villagefront/data-deletion", "2026-12-16"],
+  ["/apps/villagefront/pricing", "2026-12-16"],
 ];
 
 /** Case studies and showcase systems: last content change in projects.ts / showcase.ts. */

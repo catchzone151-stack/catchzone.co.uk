@@ -37,6 +37,7 @@ export default function PrivacyPage() {
           </p>
 
           <p><strong>Lumi has a dedicated policy.</strong> Lumi has no account or cloud sync for health records. The account and cloud-storage sections below do not describe Lumi. Read the <Link className="underline" href="/lumi/privacy/">Lumi Privacy Policy</Link> for local health records, store billing and backup details.</p>
+          <p><strong>VillageFront has a separate pre-launch privacy notice.</strong> It describes the proposed family, care, AI-assisted and shared-access processing and is subject to final controller approval. Read the <Link className="underline" href="/apps/villagefront/privacy">VillageFront Privacy Notice</Link>.</p>
 
           <h2>1. Information We Collect — Applications</h2>
           <p>

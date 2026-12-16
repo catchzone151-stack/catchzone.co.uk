@@ -187,19 +187,40 @@ export const projects: Project[] = [
   {
     slug: "villagefront",
     title: "VillageFront",
-    shortDescription: "A family organisation / family admin platform.",
+    shortDescription: "A shared place for family plans, everyday jobs and care coordination.",
     type: "Mobile App",
     status: "in-development",
-    statusLabel: "In Development",
+    statusLabel: "Android and iPhone launch in preparation",
     featured: true,
-    capabilities: [],
+    heroAsset: "/villagefront/assets/share.jpg",
+    screenshots: [
+      "/villagefront/assets/app-today.webp",
+      "/villagefront/assets/app-week.webp",
+      "/villagefront/assets/app-card.webp",
+    ],
+    platforms: ["Android — launch in preparation", "iPhone — launch in preparation"],
+    capabilities: [
+      "Shared calendar, tasks, lists, reminders and routines",
+      "Family Inbox for letters, photos, PDFs, notes and forwarded email",
+      "AI-assisted suggestions that stay drafts until a person confirms them",
+      "Role-aware sharing, handover and time-limited single-job helper links",
+      "Optional care coordination, emergency details and medication reminders",
+    ],
+    challenge:
+      "Family plans often arrive in different places: a school letter, a forwarded email, a calendar entry or a message asking who can help. VillageFront is being prepared as one shared place to review those details, agree what happens next and see who has taken responsibility.",
+    build:
+      "The planned experience brings a Today view, shared calendar, capture inbox, household tasks and optional care records together. AI can help draft dates or tasks from material a person chooses to add, but suggestions remain reviewable drafts and require confirmation before they are added.",
+    technicalHighlights: [
+      "People choose which Village, person and role is in view",
+      "Helper links are limited to one job and a defined time window",
+      "Care reminders and records are organisational tools, not medical advice",
+    ],
     accent: {
       chassis: ["#23242b", "#0a0a0d"],
-      ring: "rgba(110,98,229,0.35)",
-      glow: "rgba(110,98,229,0.16)",
-      icon: "#8a80ec",
+      ring: "rgba(114,145,120,0.38)",
+      glow: "rgba(114,145,120,0.16)",
+      icon: "#78947d",
     },
-    brandGlyph: "in-progress",
   },
 ];
 

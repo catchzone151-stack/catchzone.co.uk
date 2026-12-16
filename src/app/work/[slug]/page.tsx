@@ -16,6 +16,7 @@ import {
 } from "@/components/work/IslamQuestShowcase";
 import { StoreBadges } from "@/components/work/StoreBadges";
 import { breadcrumbJsonLd, jsonLd, pageMetadata } from "@/lib/seo";
+import { VillageFrontOverview } from "@/components/villagefront/VillageFrontOverview";
 
 function WorkBreadcrumbJsonLd({ name, slug }: { name: string; slug: string }) {
   return (
@@ -46,6 +47,19 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  if (slug === "villagefront") {
+    return pageMetadata({
+      title: "VillageFront Family Calendar & Organisation App | CatchZone",
+      description: "Explore VillageFront, a planned shared calendar, family inbox and household coordination app with reviewable AI suggestions and optional care organisation.",
+      path: "/work/villagefront",
+      image: {
+        url: "/villagefront/assets/share.jpg",
+        width: 1200,
+        height: 630,
+        alt: "VillageFront wordmark with an illustrated village of homes and trees",
+      },
+    });
+  }
   const showcase = showcaseProjects.find((p) => p.slug === slug);
   if (showcase) {
     return pageMetadata({
@@ -69,6 +83,7 @@ export default async function ProjectPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (slug === "villagefront") return <VillageFrontOverview />;
   const showcase = showcaseProjects.find((p) => p.slug === slug);
   if (showcase)
     return (

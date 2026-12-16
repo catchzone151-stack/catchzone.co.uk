@@ -62,6 +62,8 @@ const nextConfig = (phase) => ({
       { source: "/apps/lumi/", destination: "/work/lumi", permanent: true },
       { source: "/apps/cscs-citb-hse", destination: "/work/cscs", permanent: true },
       { source: "/apps/cscs-citb-hse/", destination: "/work/cscs", permanent: true },
+      { source: "/apps/villagefront", destination: "/work/villagefront", permanent: true },
+      { source: "/apps/villagefront/moving-from-maple", destination: "/villagefront/maple", permanent: true },
       // The seven showcase systems moved from /work/concept/:slug to
       // /work/:slug. Keep old links working.
       { source: "/work/concept", destination: "/work", permanent: true },
@@ -69,6 +71,9 @@ const nextConfig = (phase) => ({
       // Team artwork renamed when Maya Khan became Natasha (Product Designer).
       { source: "/team/maya-khan-:kind(portrait|sculpture)-:theme(dark|light).webp", destination: "/team/natasha-:kind-:theme.webp", permanent: true },
     ];
+  },
+  async rewrites() {
+    return [{ source: "/villagefront/job", destination: "/villagefront/job/index.html" }];
   },
   poweredByHeader: false,
   async headers() {
@@ -100,7 +105,53 @@ const nextConfig = (phase) => ({
       },
       {
         source: "/apps/:path*",
+        // Keep legacy /apps pages noindex while allowing the five public
+        // VillageFront product/legal pages to be crawled.
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
+        source: "/apps/villagefront/:page(privacy|terms|support|data-deletion|pricing)",
+        headers: [{ key: "X-Robots-Tag", value: "index, follow" }],
+      },
+      {
+        source: "/apps/villagefront/invite/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
+        source: "/apps/villagefront/recover",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
+        source: "/villagefront/job",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cifnoqsssdahkgxbbkdw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
+          },
+        ],
+      },
+      {
+        source: "/.well-known/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
       },
     ];
   },
