@@ -29,6 +29,14 @@ const CSP_REPORT_ONLY = [
   "frame-ancestors 'self'",
 ].join("; ");
 
+const VILLAGEFRONT_PRIVATE_HEADERS = [
+  { key: "Cache-Control", value: "private, no-store, max-age=0" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'" },
+];
+
 const nextConfig = (phase) => ({
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
   reactStrictMode: true,
@@ -115,34 +123,30 @@ const nextConfig = (phase) => ({
       },
       {
         source: "/apps/villagefront/invite/:path*",
-        headers: [
-          { key: "Cache-Control", value: "private, no-store, max-age=0" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          { key: "X-Frame-Options", value: "DENY" },
-        ],
+        headers: VILLAGEFRONT_PRIVATE_HEADERS,
+      },
+      {
+        source: "/apps/villagefront/invite",
+        headers: VILLAGEFRONT_PRIVATE_HEADERS,
       },
       {
         source: "/apps/villagefront/recover",
-        headers: [
-          { key: "Cache-Control", value: "private, no-store, max-age=0" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          { key: "X-Frame-Options", value: "DENY" },
-        ],
+        headers: VILLAGEFRONT_PRIVATE_HEADERS,
       },
       {
         source: "/villagefront/job",
         headers: [
-          { key: "Cache-Control", value: "private, no-store, max-age=0" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          { key: "X-Frame-Options", value: "DENY" },
+          ...VILLAGEFRONT_PRIVATE_HEADERS,
           { key: "X-Content-Type-Options", value: "nosniff" },
-          {
-            key: "Content-Security-Policy",
-            value: "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cifnoqsssdahkgxbbkdw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
-          },
+          { key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cifnoqsssdahkgxbbkdw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'" },
+        ],
+      },
+      {
+        source: "/villagefront/job/:path*",
+        headers: [
+          ...VILLAGEFRONT_PRIVATE_HEADERS,
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cifnoqsssdahkgxbbkdw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'" },
         ],
       },
       {

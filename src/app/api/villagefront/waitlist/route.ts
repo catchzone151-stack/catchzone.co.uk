@@ -42,8 +42,8 @@ export async function POST(request: Request) {
   // The trap deliberately returns a generic success and never reaches Resend.
   if (typeof raw.cz_hp === "string" && raw.cz_hp.trim()) return response({ ok: true });
 
-  const email = typeof raw.email === "string" ? raw.email.trim().slice(0, 200) : "";
-  if (!EMAIL_RE.test(email) || raw.updates !== true) {
+  const email = typeof raw.email === "string" ? raw.email.trim() : "";
+  if (email.length > 200 || /[<>"']/.test(email) || !EMAIL_RE.test(email) || raw.updates !== true) {
     return response({ ok: false, reason: "invalid_fields" }, 400);
   }
 

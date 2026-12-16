@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 
 type Result =
   | { kind: "idle" }
@@ -114,7 +115,7 @@ export function VillageFrontWaitlistForm() {
           </button>
           <p id="villagefront-updates-note" className="text-xs leading-relaxed text-ink-faint">
             No marketing list, tracking pixel or automated customer reply. Read the{" "}
-            <a className="underline underline-offset-2 hover:text-ink" href="/apps/villagefront/privacy">VillageFront privacy notice</a>.
+            <Link className="underline underline-offset-2 hover:text-ink" href="/apps/villagefront/privacy">VillageFront privacy notice</Link>.
           </p>
         </form>
       )}

@@ -4,7 +4,7 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "VillageFront invitation | CatchZone",
-  robots: { index: false, follow: false, googleBot: { index: false, follow: false, noarchive: true } },
+  robots: { index: false, follow: false, noarchive: true, googleBot: { index: false, follow: false, noarchive: true } },
 };
 
 export default function VillageFrontInviteFallback() {
