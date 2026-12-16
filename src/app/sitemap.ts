@@ -13,6 +13,7 @@ const staticRoutes = [
   "/about",
   "/start-a-project",
   "/privacy",
+  "/villagefront/maple",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

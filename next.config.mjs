@@ -33,8 +33,29 @@ const nextConfig = {
       { source: "/apps/cscs-citb-hse/", destination: "/work/cscs", permanent: true },
     ];
   },
+  // VillageFront's family pages are light, static and framework-free, so a
+  // helper on an old phone is not sent through the CatchZone intro.
+  async rewrites() {
+    return [
+      { source: "/villagefront/maple", destination: "/villagefront/maple/index.html" },
+      { source: "/villagefront/job", destination: "/villagefront/job/index.html" },
+    ];
+  },
   async headers() {
     return [
+      {
+        source: "/villagefront/job",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cifnoqsssdahkgxbbkdw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+          },
+        ],
+      },
       {
         source: "/apps/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],

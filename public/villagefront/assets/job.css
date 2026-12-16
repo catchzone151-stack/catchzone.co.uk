@@ -1,0 +1,4 @@
+body{font-size:20px}main{width:min(480px,100% - 40px);margin:0 auto;padding:36px 0 48px}.logo{width:120px;margin-bottom:40px}
+h1{font-size:34px;overflow-wrap:anywhere}.asked{color:var(--muted);margin-bottom:8px}.when{font-size:22px;margin-top:12px}
+.state{margin-top:26px;font-weight:600;color:var(--navy)}.state:empty{display:none}.state.bad{color:var(--bad)}
+.actions{display:grid;gap:12px;margin:24px 0}.actions:empty{margin:12px 0}.actions .button{min-height:60px;border-radius:30px;font-size:20px;width:100%}#retry{margin-top:24px}

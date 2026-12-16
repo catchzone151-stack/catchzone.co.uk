@@ -1,0 +1,15 @@
+@font-face{font-family:"DM Sans";src:url("/villagefront/assets/dm-sans-400.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"DM Sans";src:url("/villagefront/assets/dm-sans-600.ttf") format("truetype");font-weight:600 700;font-display:swap}
+:root{--navy:#142e4b;--ink:#26343d;--muted:#5b6770;--line:#d8e1e7;--sage:#d5e1d8;--soft:#eaf0f4;--cream:#fbf7ee;--good:#2f6f4d;--bad:#a14b4b}
+*{box-sizing:border-box}html{color-scheme:light;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.6 "DM Sans",system-ui,sans-serif}
+h1,h2,h3{color:var(--navy);font-weight:600;line-height:1.15;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,56px)}h2{font-size:clamp(27px,4vw,38px)}h3{font-size:21px}
+p{margin:0}a{color:var(--navy)}img{display:block;max-width:100%;height:auto}
+.wrap{width:min(1080px,100% - 40px);margin-inline:auto}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:0;border-radius:26px;background:var(--navy);color:#fff;font:600 17px/1 "DM Sans",system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.button.quiet{background:var(--soft);color:var(--navy)}.button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #7d9ab5;outline-offset:3px}
+.muted{color:var(--muted)}.small{font-size:15px;line-height:1.5}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
