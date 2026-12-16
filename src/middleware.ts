@@ -11,6 +11,15 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // The App Router includes the request URL in its streamed Flight payload.
+  // Strip auth query data before rendering the recovery fallback so tokens
+  // never appear in HTML, scripts or framework navigation state.
+  if (pathname === "/apps/villagefront/recover" && request.nextUrl.search) {
+    const cleanUrl = request.nextUrl.clone();
+    cleanUrl.search = "";
+    return NextResponse.rewrite(cleanUrl);
+  }
+
   // VillageFront now has real App Router pages and explicit redirects under
   // /apps/villagefront. Do not send those routes to a legacy directory index.
   // Its public pages and private fallbacks apply their own crawler/cache

@@ -154,7 +154,11 @@ try {
       assert.match(response.headers.get("x-frame-options") ?? "", /^DENY$/i);
       assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/i);
       const html = await response.text();
-      assert.doesNotMatch(html, /synthetic-access-token|synthetic-refresh-token|villagefront:\/\//i);
+      assert.doesNotMatch(html, /access_token|refresh_token|synthetic-access-token|synthetic-refresh-token|villagefront:\/\//i);
+      const sensitiveLinks = [...html.matchAll(/\b(?:href|src)=["']([^"']+)/gi)]
+        .map((match) => match[1])
+        .filter((value) => /access_token|refresh_token|villagefront:\/\//i.test(value));
+      assert.deepEqual(sensitiveLinks, []);
     });
   }
   await test("job helper keeps the secret in the fragment, safely decodes malformed input and loads no third-party scripts", async () => {
