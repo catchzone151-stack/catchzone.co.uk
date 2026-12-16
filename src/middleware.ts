@@ -11,6 +11,14 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // VillageFront now has real App Router pages and explicit redirects under
+  // /apps/villagefront. Do not send those routes to a legacy directory index.
+  // Its public pages and private fallbacks apply their own crawler/cache
+  // policies in Next config and page metadata.
+  if (pathname === "/apps/villagefront" || pathname.startsWith("/apps/villagefront/")) {
+    return NextResponse.next();
+  }
+
   if (pathname.startsWith("/apps") && !pathname.split("/").pop()?.includes(".")) {
     const normalized = pathname.endsWith("/") ? pathname : `${pathname}/`;
     const url = request.nextUrl.clone();

@@ -91,7 +91,7 @@ try {
     const software = scripts.find((item) => item["@type"] === "SoftwareApplication");
     assert.equal(software.aggregateRating, undefined);
     assert.equal(software.offers, undefined);
-    for (const marker of ["Today", "Fictional example", "Android and iPhone launch is in preparation", "requires confirmation"]) {
+    for (const marker of ["Today", "Fictional example", "Android and iPhone launch is in preparation", "confirms every suggestion"]) {
       assert.ok(html.toLowerCase().includes(marker.toLowerCase()), `missing product marker: ${marker}`);
     }
   });
